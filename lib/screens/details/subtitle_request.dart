@@ -33,7 +33,8 @@ const _pollEvery = {_Status.searching: Duration(seconds: 5), _Status.queued: Dur
 /// subtitle of ours: "Add subtitles" (website: SubtitleRequest, through the
 /// same /api/subtitles/request route). Signed-in viewers file a request —
 /// OpenSubtitles + Subdl are searched right away, otherwise the title is
-/// machine-translated within about an hour. Watches the request while the
+/// machine-translated within about 3 hours (the "requested subtitles"
+/// routine runs every 3 hours). Watches the request while the
 /// screen is open and calls [onReady] once the subtitle exists, so the
 /// player picks it up by itself.
 class SubtitleRequestCard extends ConsumerStatefulWidget {
