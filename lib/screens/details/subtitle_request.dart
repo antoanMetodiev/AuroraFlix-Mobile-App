@@ -146,11 +146,11 @@ class _SubtitleRequestCardState extends ConsumerState<SubtitleRequestCard> {
       title = t('subRequest.done');
       text = '';
     } else if (status == _Status.none) {
-      icon = const Icon(LucideIcons.info, size: 20, color: Colors.white);
+      icon = const Icon(LucideIcons.circleAlert, size: 20, color: Colors.white);
       title = t('subRequest.none');
       text = t('subRequest.noneHint');
     } else if (status == _Status.limited) {
-      icon = const Icon(LucideIcons.info, size: 20, color: Colors.white);
+      icon = const Icon(LucideIcons.circleAlert, size: 20, color: Colors.white);
       text = t('subRequest.limited');
     } else if (status == _Status.error) {
       text = t('subRequest.error');
