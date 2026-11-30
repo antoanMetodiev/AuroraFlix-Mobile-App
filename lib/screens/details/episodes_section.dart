@@ -17,7 +17,6 @@ import '../../widgets/fade_in_image.dart';
 import '../../widgets/loader.dart';
 import '../../widgets/modern_select.dart';
 import '../../widgets/pressable.dart';
-import '../../widgets/reveal.dart';
 import '../../widgets/section_heading.dart';
 
 /// Episodes ordered by season, then episode number (website: orderEpisodes).
@@ -105,11 +104,7 @@ class _EpisodesSectionState extends ConsumerState<EpisodesSection> {
     final minutes = _remaining.inMinutes;
     final seconds = (_remaining.inSeconds % 60).toString().padLeft(2, '0');
 
-    return InViewOnce(
-      threshold: 0.1,
-      builder: (context, inView) => Reveal(
-        visible: inView,
-        child: Padding(
+    return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 64),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,9 +229,7 @@ class _EpisodesSectionState extends ConsumerState<EpisodesSection> {
                 ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 

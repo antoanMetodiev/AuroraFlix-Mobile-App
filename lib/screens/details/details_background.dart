@@ -76,11 +76,10 @@ class BlurredPageBackdrop extends StatelessWidget {
 }
 
 /// The website's BackdropImage: the image waits until it has actually
-/// loaded, then rises from black while gently settling from a slight zoom
-/// (1.18 → its resting 1.1, which keeps the blur's soft, see-through edges
-/// off-screen). Always animates — even when the image is already cached —
-/// so every visit gets the same smooth entrance. Only opacity and scale
-/// animate, never the blur.
+/// loaded, then fades in from black. Only the opacity animates — no zoom
+/// (scaling the full-screen blurred image re-blurred it every frame); the
+/// fixed 1.1 scale keeps the blur's soft, see-through edges off-screen.
+/// Always animates — even when the image is already cached.
 class _BackdropImage extends StatefulWidget {
   const _BackdropImage({super.key, required this.url});
 
@@ -91,18 +90,16 @@ class _BackdropImage extends StatefulWidget {
 }
 
 class _BackdropImageState extends State<_BackdropImage> {
-  /// The site's cubic-bezier(0.22, 1, 0.36, 1) over 1.8s.
-  static const _curve = Cubic(0.22, 1, 0.36, 1);
-  static const _duration = Duration(milliseconds: 1800);
+  /// The site's 700ms ease-out.
+  static const _curve = Curves.easeOut;
+  static const _duration = Duration(milliseconds: 700);
 
   bool _loaded = false;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedScale(
-      scale: _loaded ? 1.1 : 1.18,
-      duration: _duration,
-      curve: _curve,
+    return Transform.scale(
+      scale: 1.1,
       child: AnimatedOpacity(
         opacity: _loaded ? 1 : 0,
         duration: _duration,

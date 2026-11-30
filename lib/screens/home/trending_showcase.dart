@@ -12,7 +12,6 @@ import '../../widgets/effects.dart';
 import '../../widgets/fade_in_image.dart';
 import '../../widgets/marquee.dart';
 import '../../widgets/pressable.dart';
-import '../../widgets/reveal.dart';
 import 'home_data.dart';
 
 const _sky300 = Color(0xFF7DD3FC);
@@ -57,11 +56,7 @@ class _ShowcaseBlock extends ConsumerWidget {
     final t = ref.watch(translatorProvider);
     if (items.isEmpty) return const SizedBox.shrink();
 
-    return InViewOnce(
-      threshold: 0.15,
-      builder: (context, inView) => Reveal(
-        visible: inView,
-        child: ClipRect(
+    return ClipRect(
           child: Stack(
             children: [
               // Soft sky glow behind the columns, on whichever side they sit.
@@ -166,9 +161,7 @@ class _ShowcaseBlock extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 

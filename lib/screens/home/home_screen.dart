@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../shell/app_shell.dart';
 import '../../widgets/footer.dart';
-import '../../widgets/reveal.dart';
 import 'continue_watching_section.dart';
 import 'cult_section.dart';
 import 'home_backdrop.dart';
@@ -120,8 +119,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: EdgeInsets.fromLTRB(16, 24, 16, 0),
               child: RecapPill(),
             ),
-            const RevealOnScroll(child: ContinueWatchingSection()),
-            const RevealOnScroll(child: LastViewedSection()),
+            const ContinueWatchingSection(),
+            const LastViewedSection(),
             if (trending != null) TrendingShowcase(movies: trending.movies, series: trending.series),
             const CultSection(),
             const SiteFooter(),

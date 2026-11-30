@@ -84,8 +84,10 @@ class SiteHeader extends ConsumerWidget {
             ],
           ),
           child: Glass(
-            // Clear blurred glass, no tint (the site's bg-transparent backdrop-blur-2xl);
+            // Clear blurred glass, no tint (the site's bg-transparent backdrop-blur-lg —
+            // lighter than it was, so scrolling under it costs less);
             // white/15 → white/20 border once scrolled.
+            blur: 10,
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: Colors.white.withValues(alpha: scrolled ? 0.2 : 0.15)),

@@ -19,23 +19,25 @@ import '../../widgets/embed_frame/embed_frame.dart';
 import '../../widgets/fade_in_image.dart';
 import '../../widgets/loader.dart';
 import '../../widgets/pressable.dart';
-import '../../widgets/reveal.dart';
 import '../../widgets/video_width.dart';
 import 'player_telemetry.dart';
 import 'player_urls.dart';
+import 'subtitle_request.dart';
 
 /// Our own Bulgarian subtitles for a movie or one episode, if the subtitles
 /// services have them — the website's /api/subtitles/{tmdbId} and
 /// /api/subtitles/{tmdbId}/{season}/{episode} routes (they send CORS
 /// headers so the players can fetch them from their own origin). Keyed by
-/// that path (see [_subtitlePath]).
-final _subtitleUrlProvider = FutureProvider.family<String?, String>((ref, path) async {
+/// that path (see [_subtitlePath]). `missing` only when the route said
+/// "none" (404) — not when it was slow or down — and only then is
+/// [SubtitleRequestCard] offered.
+final _subtitleUrlProvider = FutureProvider.family<({String? url, bool missing}), String>((ref, path) async {
   final url = '$siteUrl$path';
   try {
     final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
-    return response.statusCode == 200 ? url : null;
+    return (url: response.statusCode == 200 ? url : null, missing: response.statusCode == 404);
   } catch (_) {
-    return null;
+    return (url: null, missing: false);
   }
 });
 
@@ -195,7 +197,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
       if (path == null) {
         _onSubtitlesResolved(null);
       } else if (cached != null && cached.hasValue) {
-        _onSubtitlesResolved(cached.value);
+        _onSubtitlesResolved(cached.value?.url);
       }
     }
   }
@@ -383,10 +385,13 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
     final subtitlePath = _subtitlePath();
 
     String? subtitleUrl;
+    var subtitlesMissing = false;
     if (subtitlePath != null) {
-      subtitleUrl = ref.watch(_subtitleUrlProvider(subtitlePath)).value;
+      final check = ref.watch(_subtitleUrlProvider(subtitlePath)).value;
+      subtitleUrl = check?.url;
+      subtitlesMissing = check?.missing ?? false;
       ref.listen(_subtitleUrlProvider(subtitlePath), (previous, next) {
-        if (next.hasValue) setState(() => _onSubtitlesResolved(next.value));
+        if (next.hasValue) setState(() => _onSubtitlesResolved(next.value?.url));
       });
     }
 
@@ -421,14 +426,18 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
       ..signedIn = ref.watch(authProvider.select((auth) => auth.isSignedIn))
       ..update(_watchingTarget(vidsrcRef));
 
-    return InViewOnce(
-      builder: (context, inView) => Reveal(
-        visible: inView,
-        child: Padding(
+    return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 64),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // No Bulgarian subtitle of ours for this movie / episode: let viewers ask for one.
+              if (subtitlesMissing && vidsrcRef != null && subtitlePath != null)
+                SubtitleRequestCard(
+                  key: ValueKey(subtitlePath),
+                  target: vidsrcRef,
+                  onReady: () => ref.invalidate(_subtitleUrlProvider(subtitlePath)),
+                ),
               if (widget.videoUrl.isNotEmpty && vidsrcRef != null && order.length > 1)
                 _PlayerPicker(
                   order: order,
@@ -527,9 +536,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 

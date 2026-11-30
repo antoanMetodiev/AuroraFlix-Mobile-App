@@ -11,7 +11,6 @@ import '../../models/models.dart';
 import '../../shell/app_shell.dart';
 import '../../widgets/footer.dart';
 import '../../widgets/loader.dart';
-import '../../widgets/reveal.dart';
 import '../../widgets/status_page.dart';
 import 'comments_section.dart';
 import 'details_background.dart';
@@ -173,16 +172,14 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with SingleTicker
                   children: [
                     DetailsHeader(record: record, onWatch: canWatch ? _glideToPlayer : null),
                     FactsSection(record: record),
-                    if (record.trailerURL != null && record.trailerURL!.isNotEmpty) RevealOnScroll(child: TrailerSection(trailerUrl: record.trailerURL!)),
+                    if (record.trailerURL != null && record.trailerURL!.isNotEmpty) TrailerSection(trailerUrl: record.trailerURL!),
                     CastSection(cast: record.castList, backgroundPath: detailsBackgroundPath(record)),
-                    RevealOnScroll(child: ImageGallery(images: record.imagesList)),
+                    ImageGallery(images: record.imagesList),
                     if (videoUrl != null && (videoUrl.isNotEmpty || record.isSeries))
                       PlayerSection(key: _playerKey, videoUrl: videoUrl, title: record.title, poster: poster),
                     if (record.isSeries) EpisodesSection(key: _episodesKey, series: record, initialSeason: _resumeSeason, onSelect: _playEpisode),
                     SimilarTitlesSection(record: record),
-                    RevealOnScroll(
-                      child: CommentsSection(recordId: record.id, type: record.type),
-                    ),
+                    CommentsSection(recordId: record.id, type: record.type),
                     const SiteFooter(),
                   ],
                 ),

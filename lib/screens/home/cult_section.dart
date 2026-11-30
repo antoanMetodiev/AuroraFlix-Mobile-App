@@ -7,7 +7,6 @@ import '../../core/theme.dart';
 import '../../widgets/effects.dart';
 import '../../widgets/marquee.dart';
 import '../../widgets/pressable.dart';
-import '../../widgets/reveal.dart';
 import '../../widgets/section_heading.dart';
 import 'home_data.dart';
 
@@ -54,10 +53,7 @@ class _CultBlock extends StatelessWidget {
     // Poster (2:3) + gap + title line.
     final rowHeight = cardWidth * 3 / 2 + 8 + 24 + 16;
 
-    return InViewOnce(
-      builder: (context, inView) => Reveal(
-        visible: inView,
-        child: Column(
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeading(heading, padding: const EdgeInsets.symmetric(horizontal: 16)),
@@ -78,9 +74,7 @@ class _CultBlock extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
+        );
   }
 }
 

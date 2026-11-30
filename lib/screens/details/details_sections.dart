@@ -14,7 +14,6 @@ import '../../widgets/image_lightbox.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/rating_ring.dart';
 import '../../widgets/record_actions.dart';
-import '../../widgets/reveal.dart';
 import '../../widgets/section_heading.dart';
 import '../../widgets/video_width.dart';
 import '../../widgets/watch_now_button.dart';
@@ -292,11 +291,7 @@ class CastSection extends ConsumerWidget {
     final t = ref.watch(translatorProvider);
     const cardWidth = 152.0;
 
-    return InViewOnce(
-      threshold: 0.3,
-      builder: (context, inView) => Reveal(
-        visible: inView,
-        child: Padding(
+    return Padding(
           padding: const EdgeInsets.only(top: 16, bottom: 64),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,9 +316,7 @@ class CastSection extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 
@@ -435,12 +428,7 @@ class _ImageGalleryState extends ConsumerState<ImageGallery> {
     final expanded = visible.length == allOfType.length && allOfType.length > _pageSize;
     final aspect = _type == ImageType.backdrop ? 21.3 / 11.8 : 22 / 30;
 
-    return InViewOnce(
-      threshold: 0.3,
-      builder: (context, inView) => AnimatedOpacity(
-        opacity: inView ? 1 : 0,
-        duration: const Duration(milliseconds: 500),
-        child: Padding(
+    return Padding(
           padding: const EdgeInsets.fromLTRB(16, 64, 16, 96),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -539,9 +527,7 @@ class _ImageGalleryState extends ConsumerState<ImageGallery> {
                 ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 

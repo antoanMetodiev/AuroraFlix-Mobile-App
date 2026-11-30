@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/i18n/locale.dart';
 import '../core/theme.dart';
-import 'reveal.dart';
 import 'seo_intro.dart';
 import './pressable.dart';
 
@@ -37,7 +36,7 @@ class SiteFooter extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const RevealOnScroll(child: SeoIntro()),
+        const SeoIntro(),
         const SizedBox(
           height: 120,
           child: DecoratedBox(
@@ -59,9 +58,7 @@ class SiteFooter extends ConsumerWidget {
     return Container(
       color: AppColors.background,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 64),
-      // The content floats up as the footer scrolls in (same as sections).
-      child: RevealOnScroll(
-        child: Column(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -139,7 +136,6 @@ class SiteFooter extends ConsumerWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
