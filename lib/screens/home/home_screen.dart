@@ -17,7 +17,6 @@ import 'home_scroll.dart';
 import 'last_viewed_section.dart';
 // PAYMENTS DISABLED: import 'pricing_section.dart';
 import 'trending_showcase.dart';
-import 'seasonal.dart';
 import '../recap/recap_screen.dart';
 
 /// The home screen — the website's app/page.tsx, section for section and in
@@ -117,16 +116,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             // PAYMENTS DISABLED — nobody is charged for now (same on the website).
             // PricingSection(key: _pricingKey),
-            // "Your week" in the middle; the seasonal effects switch on the right of the same row.
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 24, 16, 0),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  RecapPill(),
-                  Align(alignment: Alignment.centerRight, child: SeasonalToggle()),
-                ],
-              ),
+              child: RecapPill(),
             ),
             const RevealOnScroll(child: ContinueWatchingSection()),
             const RevealOnScroll(child: LastViewedSection()),
@@ -136,8 +128,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ),
-        // Snow / embers / hearts over the home screen, in season.
-        const Positioned.fill(child: SeasonalEffects()),
       ],
     );
   }

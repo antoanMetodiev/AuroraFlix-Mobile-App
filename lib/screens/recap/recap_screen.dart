@@ -62,7 +62,7 @@ class RecapPill extends ConsumerWidget {
     final data = ref.watch(_recapProvider(0));
     if (data == null || data.recap.titles.isEmpty) return const SizedBox.shrink();
     final t = ref.watch(translatorProvider);
-    // Laid out by the home screen: centred, with the seasonal effects switch on the right.
+    // Laid out by the home screen: centred.
     return Center(
         child: Pressable(
           onTap: () => context.go('/week'),
