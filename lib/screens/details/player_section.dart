@@ -586,6 +586,25 @@ class _PlayerPicker extends ConsumerWidget {
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
                     ),
                     Text(t('player.hint'), style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.6))),
+                    // Subtitle timing — the app has no Sync control (embedded players), so: switch player.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1, right: 6),
+                            child: Icon(LucideIcons.captions, size: 13, color: const Color(0xFFFDE68A).withValues(alpha: 0.8)),
+                          ),
+                          Expanded(
+                            child: Text(
+                              t('player.syncHintSwitch'),
+                              style: TextStyle(fontSize: 12, color: const Color(0xFFFDE68A).withValues(alpha: 0.8)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
