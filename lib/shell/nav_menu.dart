@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // ignore: unused_import — PAYMENTS / ASSISTANT DISABLED: their menu items use it.
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/auth/auth_controller.dart';
 import '../core/i18n/locale.dart';
@@ -12,11 +10,8 @@ import '../widgets/language_select.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/pressable.dart';
 
-const _linkedInUrl = 'https://www.linkedin.com/in/antoan-metodiev-875518303';
-
 /// The hamburger sheet's contents — the website's mobile menu: what doesn't
-/// fit in the tab bar (pricing, AI assistant), then account + language, then
-/// the LinkedIn / credit line.
+/// fit in the tab bar (pricing, AI assistant), then account + language.
 class NavMenu extends ConsumerWidget {
   const NavMenu({
     super.key,
@@ -83,19 +78,12 @@ class NavMenu extends ConsumerWidget {
             ],
           ),
         ),
-        _MenuItem(
-          leading: FaIcon(FontAwesomeIcons.linkedin, size: 17, color: AppColors.fg(0.75)),
-          label: 'LinkedIn',
-          onTap: () {
-            onClose();
-            launchUrl(Uri.parse(_linkedInUrl), mode: LaunchMode.externalApplication);
-          },
-        ),
       ],
     );
   }
 }
 
+// ignore: unused_element — PAYMENTS / ASSISTANT DISABLED: their menu items use it.
 class _MenuItem extends StatelessWidget {
   // ignore: unused_element_parameter — PAYMENTS / ASSISTANT DISABLED: their menu items pass it.
   const _MenuItem({this.icon, this.leading, required this.label, required this.onTap});
