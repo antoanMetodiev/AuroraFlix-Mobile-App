@@ -324,29 +324,42 @@ class _FactTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: tile.logo == null ? 38 : null,
+                width: 38,
                 height: 38,
-                padding: tile.logo == null ? null : const EdgeInsets.symmetric(horizontal: 10),
-                constraints: tile.logo == null ? null : const BoxConstraints(maxWidth: 130),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: -6, offset: const Offset(0, 6))],
                 ),
-                child: tile.logo == null
-                    ? Icon(tile.icon, size: 18, color: AppColors.onWhite)
-                    : Image.network(
-                        tmdbImage(tile.logo, TmdbSize.w300)!,
-                        height: 22,
-                        fit: BoxFit.contain,
-                        semanticLabel: tile.value,
-                        errorBuilder: (_, _, _) => Icon(tile.icon, size: 18, color: AppColors.onWhite),
-                      ),
+                child: Icon(tile.icon, size: 18, color: AppColors.onWhite),
               ),
               const SizedBox(height: 14),
               Text(tile.label.toUpperCase(), style: eyebrow),
               const SizedBox(height: 4),
-              Text(tile.value, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700)),
+              Row(
+                children: [
+                  Expanded(child: Text(tile.value, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700))),
+                  // Website: the network's logo, square, beside its name (the ten filter networks only).
+                  if (tile.logo case final logo?) ...[
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: -6, offset: const Offset(0, 6))],
+                      ),
+                      child: Image.network(
+                        tmdbImage(logo, TmdbSize.w300)!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ],
