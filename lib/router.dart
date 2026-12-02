@@ -111,7 +111,7 @@ class CatalogQuery {
   final String? network;
   final SortOption? sort;
 
-  /// Movies only: just the ones with a Bulgarian dub (?audio=bg).
+  /// Just the ones with a Bulgarian dub (?audio=bg) — series: at least one episode.
   final bool bgAudio;
   final String? search;
   final int page;
@@ -133,7 +133,7 @@ class CatalogQuery {
         'oldest' => SortOption.oldest,
         _ => null,
       },
-      bgAudio: type == RecordType.movie && params['audio'] == 'bg',
+      bgAudio: params['audio'] == 'bg',
       page: int.tryParse(params['page'] ?? '') ?? 1,
     );
   }

@@ -46,6 +46,21 @@ final bgAudioSourceProvider = FutureProvider.family<BgAudioSource?, String>((ref
   }
 });
 
+/// A series episode's Bulgarian-dubbed player — website: the same БГ аудио 2
+/// slot, from /api/series-bg-audio/{tmdbId}/{season}/{episode} (zamunda.do.am,
+/// a videa.hu embed shown as it is). Keyed "tmdbId/season/episode". Null when
+/// the episode has no dub.
+final seriesBgAudioProvider = FutureProvider.family<BgAudioSource?, String>((ref, key) async {
+  try {
+    final response = await http.get(Uri.parse('$siteUrl/api/series-bg-audio/$key')).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) return null;
+    final embed = (jsonDecode(response.body) as Map<String, dynamic>)['filmi2kEmbedUrl'];
+    return embed is String && embed.isNotEmpty ? BgAudioSource(filmi2kEmbedUrl: embed) : null;
+  } catch (_) {
+    return null;
+  }
+});
+
 class BgAudioSource {
   const BgAudioSource({this.master, this.filmi2kEmbedUrl});
 

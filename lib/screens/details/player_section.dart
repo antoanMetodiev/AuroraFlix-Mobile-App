@@ -404,6 +404,13 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
       ref.listen(bgAudioSourceProvider(vidsrcRef.tmdbId), (previous, next) {
         if (next.hasValue) setState(() => _onBgAudioResolved(_bgAudioFailed ? null : next.value?.master, next.value?.filmi2kEmbedUrl));
       });
+    } else if (vidsrcRef is TvRef) {
+      // Website: the episode's dub fills the same БГ аудио 2 slot.
+      final key = '${Uri.encodeComponent(vidsrcRef.tmdbId)}/${vidsrcRef.season}/${vidsrcRef.episode}';
+      filmi2k = ref.watch(seriesBgAudioProvider(key)).value?.filmi2kEmbedUrl;
+      ref.listen(seriesBgAudioProvider(key), (previous, next) {
+        if (next.hasValue) setState(() => _onBgAudioResolved(null, next.value?.filmi2kEmbedUrl));
+      });
     }
 
     // Signed in, the positions are the account's, once they've loaded.

@@ -148,14 +148,12 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
                             ),
                           ),
                         ),
-                        // Only movies carry the flag so far (ZenoPlay's БГ Аудио category).
-                        if (query.type == RecordType.movie) ...[
-                          const SizedBox(height: 12),
-                          _BgAudioToggle(
-                            on: query.bgAudio,
-                            onTap: () => _navigate(query.copyWith(bgAudio: !query.bgAudio)),
-                          ),
-                        ],
+                        // Movies and series both carry the flag (website: same).
+                        const SizedBox(height: 12),
+                        _BgAudioToggle(
+                          on: query.bgAudio,
+                          onTap: () => _navigate(query.copyWith(bgAudio: !query.bgAudio)),
+                        ),
                         const SizedBox(height: 12),
                         _ActorField(
                           type: query.type,
