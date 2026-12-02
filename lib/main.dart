@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import 'core/error_tracking.dart';
 import 'core/i18n/locale.dart';
 import 'core/theme.dart';
 import 'core/tv.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
   ]);
   final preferences = await SharedPreferences.getInstance();
   final isTv = await detectTv();
+  await initErrorTracking(isTv: isTv);
 
   runApp(
     ProviderScope(
