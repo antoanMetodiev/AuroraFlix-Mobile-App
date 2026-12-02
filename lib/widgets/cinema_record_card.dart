@@ -67,8 +67,7 @@ class CinemaRecordCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // Website: the same badge. It has to stay clear of the rating,
-                // and Greek's label is much longer than "БГ аудио".
+                // Website: the same badge. It has to stay clear of the rating.
                 if (record.hasBgAudio || trendingRank != null)
                   Positioned(
                     top: 8,

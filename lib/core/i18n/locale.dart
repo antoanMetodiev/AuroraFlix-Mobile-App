@@ -11,7 +11,7 @@ import 'dictionary.g.dart';
 
 /// The UI languages, in the order the language picker lists them (same as
 /// the website's LOCALES).
-enum AppLocale { bg, en, el, es }
+enum AppLocale { bg, en }
 
 AppLocale? _parseLocale(String? value) {
   for (final locale in AppLocale.values) {
@@ -29,7 +29,7 @@ const _localeKey = 'auroraflix_locale';
 /// Same rule as the website's detectLocale(): a saved choice wins. On the
 /// very first launch the phone's own language is a quick first guess, then
 /// the website's /api/geo answers by the phone's country (Bulgaria → bg,
-/// Greece/Cyprus → el, Spanish-speaking countries → es, elsewhere → en) and
+/// elsewhere → en) and
 /// that is saved — so it stays put from then on, until the user picks another.
 class LocaleController extends Notifier<AppLocale> {
   @override
@@ -87,7 +87,7 @@ class Translator {
   String genre(String name) => genreTranslations[name]?[locale.name] ?? name;
 
   /// The language's own name for itself, for the language picker.
-  static const nativeNames = {AppLocale.bg: 'Български', AppLocale.en: 'English', AppLocale.el: 'Ελληνικά', AppLocale.es: 'Español'};
+  static const nativeNames = {AppLocale.bg: 'Български', AppLocale.en: 'English'};
 }
 
 final translatorProvider = Provider<Translator>((ref) => Translator(ref.watch(localeProvider)));

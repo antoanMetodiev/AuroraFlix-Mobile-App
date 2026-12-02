@@ -1,6 +1,5 @@
 // Regenerates lib/core/i18n/dictionary.g.dart from the website's own
-// dictionaries (my-app/lib/i18n/dictionary.ts for English + Bulgarian,
-// dictionary.el.ts / dictionary.es.ts for Greek / Spanish), so both apps
+// dictionary (my-app/lib/i18n/dictionary.ts, English + Bulgarian), so both apps
 // share one source of UI copy. Uses my-app's own TypeScript compiler to
 // strip the types.
 //
@@ -26,8 +25,6 @@ async function load(file) {
 }
 
 const mod = await load("dictionary.ts");
-const el = await load("dictionary.el.ts");
-const es = await load("dictionary.es.ts");
 
 const BACKSLASH = String.fromCharCode(92);
 function dartString(value) {
@@ -39,21 +36,20 @@ function dartString(value) {
   return `'${escaped}'`;
 }
 
-function block(name, entries, greek, spanish) {
+function block(name, entries) {
   const lines = Object.entries(entries).map(
     ([key, value]) =>
-      `  ${dartString(key)}: {'en': ${dartString(value.en)}, 'bg': ${dartString(value.bg)}, ` +
-      `'el': ${dartString(greek[key] ?? value.en)}, 'es': ${dartString(spanish[key] ?? value.en)}},`
+      `  ${dartString(key)}: {'en': ${dartString(value.en)}, 'bg': ${dartString(value.bg)}},`
   );
   return `const Map<String, Map<String, String>> ${name} = {\n${lines.join("\n")}\n};\n`;
 }
 
 const output =
-  "// GENERATED from my-app/lib/i18n/dictionary*.ts by tool/gen_dictionary.mjs.\n" +
+  "// GENERATED from my-app/lib/i18n/dictionary.ts by tool/gen_dictionary.mjs.\n" +
   "// Do not edit by hand — change the website's dictionary and regenerate.\n\n" +
-  block("dictionary", mod.dictionary, el.elDictionary, es.esDictionary) +
+  block("dictionary", mod.dictionary) +
   "\n" +
-  block("genreTranslations", mod.GENRE_TRANSLATIONS, el.elGenres, es.esGenres);
+  block("genreTranslations", mod.GENRE_TRANSLATIONS);
 
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, output);

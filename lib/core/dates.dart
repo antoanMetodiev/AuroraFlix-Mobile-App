@@ -11,10 +11,10 @@ String calculateAge(String? birthday) {
   return '$age';
 }
 
-/// The intl locale for an app language code (bg / en / el / es) — every
+/// The intl locale for an app language code (bg / en) — every
 /// one of them is initialised in main().
 String intlLocale(String language) => switch (language) {
-  'bg' || 'el' || 'es' => language,
+  'bg' => language,
   _ => 'en_US',
 };
 

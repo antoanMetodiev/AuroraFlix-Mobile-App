@@ -32,7 +32,7 @@ Future<void> main() async {
 
   // Month names for comment dates, in both UI languages.
   await Future.wait([
-    for (final locale in ['bg', 'en_US', 'el', 'es']) initializeDateFormatting(locale),
+    for (final locale in ['bg', 'en_US']) initializeDateFormatting(locale),
   ]);
   final preferences = await SharedPreferences.getInstance();
   final isTv = await detectTv();

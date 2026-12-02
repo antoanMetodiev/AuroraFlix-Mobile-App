@@ -50,7 +50,7 @@ ThemeData buildAppTheme() {
 /// The website's typography: Manrope for running text and UI (the theme
 /// above), and Noto Serif Display — this — for the big "cinematic" type:
 /// page / section / movie titles, taglines and card titles (website:
-/// `font-display`). Both have Cyrillic and Greek.
+/// `font-display`). Both have Cyrillic.
 TextStyle display(TextStyle style) => GoogleFonts.notoSerifDisplay(textStyle: style.copyWith(fontFeatures: _noLocl));
 
 /// With a Bulgarian locale the fonts switch to their localized Bulgarian

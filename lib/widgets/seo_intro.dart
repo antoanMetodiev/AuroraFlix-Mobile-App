@@ -28,9 +28,7 @@ class SeoIntro extends ConsumerWidget {
         if (seo != null) return isMovie ? seo.movies : seo.series;
         return '${t.genre(genre)} ${isMovie ? 'филми' : 'сериали'}';
       }
-      if (locale == AppLocale.en) return '${t.genre(genre)} ${isMovie ? 'movies' : 'series'}';
-      // Under a "Movies by genre" / "Series by genre" heading, the genre alone reads fine.
-      return t.genre(genre);
+      return '${t.genre(genre)} ${isMovie ? 'movies' : 'series'}';
     }
 
     return Padding(
@@ -151,25 +149,5 @@ const _copy = <AppLocale, _Copy>{
     ],
     moviesHeading: 'Movies by genre',
     seriesHeading: 'Series by genre',
-  ),
-  AppLocale.el: (
-    title: 'Δες ταινίες και σειρές online',
-    paragraphs: [
-      'Το AuroraFlix είναι το μέρος για να βλέπεις ταινίες και σειρές online δωρεάν — σε HD και 4K, χωρίς εγγραφή. Κάθε μέρα προσθέτουμε νέες ταινίες και νέα επεισόδια.',
-      'Θα βρεις τις νέες κυκλοφορίες του 2026, χολιγουντιανές επιτυχίες, ταινίες δράσης, κωμωδίες, ταινίες τρόμου, θρίλερ, κινούμενα σχέδια για όλη την οικογένεια και δημοφιλείς σειρές με όλες τις σεζόν και τα επεισόδια.',
-      'Δεν βρίσκεις έναν τίτλο; Παράγγειλέ τον και θα τον προσθέσουμε στον κατάλογο.',
-    ],
-    moviesHeading: 'Ταινίες ανά είδος',
-    seriesHeading: 'Σειρές ανά είδος',
-  ),
-  AppLocale.es: (
-    title: 'Ver películas y series online',
-    paragraphs: [
-      'AuroraFlix es el lugar para ver películas y series online gratis — en HD y 4K, sin registrarte. Cada día añadimos películas nuevas y nuevos episodios.',
-      'Encontrarás los estrenos de 2026, éxitos de Hollywood, películas de acción, comedias, terror, suspense, animación para toda la familia y series de éxito con todas sus temporadas y episodios.',
-      '¿No encuentras un título? Pídelo y lo añadimos al catálogo.',
-    ],
-    moviesHeading: 'Películas por género',
-    seriesHeading: 'Series por género',
   ),
 };
