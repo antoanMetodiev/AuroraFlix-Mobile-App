@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/i18n/locale.dart';
+import '../../core/networks.dart';
 import '../../core/theme.dart';
 import '../../core/tmdb.dart';
 import '../../models/models.dart';
@@ -54,7 +55,8 @@ const _languageNames = <String, Map<String, String>>{
   'fi': {'en': 'Finnish', 'bg': 'Фински'},
 };
 
-typedef _Tile = ({IconData icon, String label, String value});
+/// [logo]: a TMDB logo shown in place of the icon (the ten /series filter networks).
+typedef _Tile = ({IconData icon, String label, String value, String? logo});
 typedef _Person = ({String name, String? photo, String initials, List<String> jobs});
 
 /// Crew shown — any more and the card gets crowded (same as the website).
@@ -90,12 +92,19 @@ class FactsSection extends ConsumerWidget {
     final language = text('originalLanguage');
     final networks = (facts['networks'] as List?)?.whereType<String>().toList() ?? const [];
     final tiles = <_Tile>[
-      if (text('originalTitle') case final value?) (icon: LucideIcons.clapperboard, label: t('facts.originalTitle'), value: value),
+      if (text('originalTitle') case final value?) (icon: LucideIcons.clapperboard, label: t('facts.originalTitle'), value: value, logo: null),
       if (language != null)
-        (icon: LucideIcons.messageCircle, label: t('facts.originalLanguage'), value: _languageNames[language]?[locale] ?? language.toUpperCase()),
-      if (number('budget') case final value?) (icon: LucideIcons.creditCard, label: t('facts.budget'), value: usd.format(value)),
-      if (number('revenue') case final value?) (icon: LucideIcons.flame, label: t('facts.revenue'), value: usd.format(value)),
-      if (networks.isNotEmpty) (icon: LucideIcons.tv, label: t('facts.networks'), value: networks.join(', ')),
+        (icon: LucideIcons.messageCircle, label: t('facts.originalLanguage'), value: _languageNames[language]?[locale] ?? language.toUpperCase(), logo: null),
+      if (number('budget') case final value?) (icon: LucideIcons.creditCard, label: t('facts.budget'), value: usd.format(value), logo: null),
+      if (number('revenue') case final value?) (icon: LucideIcons.flame, label: t('facts.revenue'), value: usd.format(value), logo: null),
+      // Website: only the main (first) network — an anime can list 30 local stations.
+      if (networks.isNotEmpty)
+        (
+          icon: LucideIcons.tv,
+          label: t('facts.networks'),
+          value: networks.first,
+          logo: topNetworks.where((n) => n.name == networks.first).firstOrNull?.logo,
+        ),
     ];
     final crew = <_Person>[
       for (final member in (facts['crew'] as List?) ?? const [])
@@ -315,14 +324,24 @@ class _FactTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 38,
+                width: tile.logo == null ? 38 : null,
                 height: 38,
+                padding: tile.logo == null ? null : const EdgeInsets.symmetric(horizontal: 10),
+                constraints: tile.logo == null ? null : const BoxConstraints(maxWidth: 130),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: -6, offset: const Offset(0, 6))],
                 ),
-                child: Icon(tile.icon, size: 18, color: AppColors.onWhite),
+                child: tile.logo == null
+                    ? Icon(tile.icon, size: 18, color: AppColors.onWhite)
+                    : Image.network(
+                        tmdbImage(tile.logo, TmdbSize.w300)!,
+                        height: 22,
+                        fit: BoxFit.contain,
+                        semanticLabel: tile.value,
+                        errorBuilder: (_, _, _) => Icon(tile.icon, size: 18, color: AppColors.onWhite),
+                      ),
               ),
               const SizedBox(height: 14),
               Text(tile.label.toUpperCase(), style: eyebrow),
