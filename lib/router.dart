@@ -8,6 +8,7 @@ import 'models/models.dart';
 import 'screens/account/subscription_screen.dart';
 import 'screens/actor/actor_screen.dart';
 import 'screens/catalog/catalog_screen.dart';
+import 'screens/contact/contact_screen.dart';
 import 'screens/details/details_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/order/order_screens.dart';
@@ -77,7 +78,14 @@ final appRouter = GoRouter(
       builder: (context, state, navigationShell) => navigationShell,
       navigatorContainerBuilder: (context, navigationShell, children) => AppShell(navigationShell: navigationShell, children: children),
       branches: [
-        _branch('/', (_) => const HomeScreen(), routes: [GoRoute(path: 'week', builder: (context, state) => const RecapScreen())]),
+        _branch(
+          '/',
+          (_) => const HomeScreen(),
+          routes: [
+            GoRoute(path: 'week', builder: (context, state) => const RecapScreen()),
+            GoRoute(path: 'contact', builder: (context, state) => const ContactScreen()),
+          ],
+        ),
         _catalogBranch('/movies', RecordType.movie),
         _catalogBranch('/series', RecordType.series),
         _branch('/watchlist', (_) => const WatchlistScreen()),
