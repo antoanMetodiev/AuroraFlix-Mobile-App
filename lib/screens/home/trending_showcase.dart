@@ -324,7 +324,7 @@ class _RankedRow extends StatelessWidget {
 /// Splits the titles into [count] endless columns (website: lib/poster-columns.ts).
 ///
 /// With plenty of titles each column gets its own (#1, #4, #7… in the
-/// first). With few (the home screen keeps the top 5) round-robin left a
+/// first). With few (the home screen keeps the top 7) round-robin left a
 /// column with one title repeated over and over, so then every column
 /// carries the whole list, each starting at a different place. Either way a
 /// column is repeated until it holds at least [minPerColumn] cards.

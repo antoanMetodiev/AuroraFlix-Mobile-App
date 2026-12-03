@@ -6,8 +6,8 @@ import '../../core/api/catalog_api.dart';
 import '../../models/models.dart';
 
 /// How many of each kind the home screen uses (hero, showcase, backdrop).
-const _homeMovies = 5;
-const _homeSeries = 5;
+const _homeMovies = 7;
+const _homeSeries = 7;
 
 /// The endpoints list #1 last, so the top N are the last N entries.
 List<T> _topTrending<T>(List<T> records, int count) =>
