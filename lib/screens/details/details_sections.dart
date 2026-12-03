@@ -401,8 +401,9 @@ class _ActorCard extends StatelessWidget {
   }
 }
 
-/// "Images" — backdrops / posters tabs, a 2-column grid of 8 with "Load
-/// More", each opening the lightbox on that picture.
+/// "Stills" — backdrops only (the posters tab was dropped 2026-12-03, as on
+/// the website), a 2-column grid of 8 with "Load More", each opening the
+/// lightbox on that picture.
 class ImageGallery extends ConsumerStatefulWidget {
   const ImageGallery({super.key, required this.images});
 
@@ -415,62 +416,37 @@ class ImageGallery extends ConsumerStatefulWidget {
 class _ImageGalleryState extends ConsumerState<ImageGallery> {
   static const _pageSize = 8;
 
-  ImageType _type = ImageType.backdrop;
   int _visibleCount = _pageSize;
 
   @override
   Widget build(BuildContext context) {
     final t = ref.watch(translatorProvider);
-    if (widget.images.isEmpty) return const SizedBox.shrink();
+    final allOfType = widget.images.where((image) => image.imageType == ImageType.backdrop).toList();
+    if (allOfType.isEmpty) return const SizedBox.shrink();
 
-    final allOfType = widget.images.where((image) => image.imageType == _type).toList();
     final visible = allOfType.take(_visibleCount).toList();
     final expanded = visible.length == allOfType.length && allOfType.length > _pageSize;
-    final aspect = _type == ImageType.backdrop ? 21.3 / 11.8 : 22 / 30;
+    const aspect = 21.3 / 11.8;
 
     return Padding(
           padding: const EdgeInsets.fromLTRB(16, 64, 16, 96),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                runSpacing: 16,
-                spacing: 16,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  SectionHeading(t('sections.images'), spacing: 0),
-                  _TypeTabs(
-                    value: _type,
-                    labels: {ImageType.backdrop: t('sections.backdrops'), ImageType.poster: t('sections.posters')},
-                    counts: {
-                      for (final type in const [ImageType.backdrop, ImageType.poster])
-                        type: widget.images.where((image) => image.imageType == type).length,
-                    },
-                    onChanged: (type) => setState(() {
-                      _type = type;
-                      _visibleCount = _pageSize;
-                    }),
+                  SectionHeading(t('sections.backdrops'), spacing: 0),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${allOfType.length}',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.fg(0.4), fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                 ],
               ),
               const SizedBox(height: 24),
-              // Switching tabs cross-fades the grids, the new one rising in
-              // slightly (website: the tiles' staggered card-in entrance).
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 450),
-                switchInCurve: auroraEase,
-                switchOutCurve: Curves.easeOut,
-                layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(
-                    position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(animation),
-                    child: child,
-                  ),
-                ),
-                child: LayoutBuilder(
-                  key: ValueKey(_type),
+              LayoutBuilder(
                   builder: (context, constraints) {
                     final width = (constraints.maxWidth - 16) / 2;
                     return Wrap(
@@ -483,7 +459,7 @@ class _ImageGalleryState extends ConsumerState<ImageGallery> {
                               context,
                               paths: visible.map((image) => image.imageURL).toList(),
                               initialIndex: i,
-                              shape: _type == ImageType.backdrop ? LightboxShape.backdrop : LightboxShape.poster,
+                              shape: LightboxShape.backdrop,
                             ),
                             pressedScale: 0.95,
                             child: Container(
@@ -502,7 +478,6 @@ class _ImageGalleryState extends ConsumerState<ImageGallery> {
                     );
                   },
                 ),
-              ),
               if (allOfType.length > _pageSize)
                 Center(
                   child: Padding(
@@ -531,79 +506,3 @@ class _ImageGalleryState extends ConsumerState<ImageGallery> {
   }
 }
 
-class _TypeTabs extends StatelessWidget {
-  const _TypeTabs({required this.value, required this.labels, required this.counts, required this.onChanged});
-
-  final ImageType value;
-  final Map<ImageType, String> labels;
-
-  /// How many images each tab has, shown dimmed next to its label.
-  final Map<ImageType, int> counts;
-  final ValueChanged<ImageType> onChanged;
-
-  static const _duration = Duration(milliseconds: 500);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.fg(0.05),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.fg(0.1)),
-      ),
-      // Two equal-width tabs with the white highlight sliding between them.
-      child: IntrinsicWidth(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedAlign(
-                duration: _duration,
-                curve: auroraEase,
-                alignment: value == ImageType.backdrop ? Alignment.centerLeft : Alignment.centerRight,
-                child: FractionallySizedBox(
-                  widthFactor: 0.5,
-                  heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
-                  ),
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                for (final type in const [ImageType.backdrop, ImageType.poster])
-                  Expanded(
-                    child: Pressable(
-                      pressedScale: 1,
-                      onTap: () => onChanged(type),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                        child: AnimatedDefaultTextStyle(
-                          duration: _duration,
-                          curve: auroraEase,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: type == value ? AppColors.onWhite : AppColors.fg(0.6)),
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: labels[type]!),
-                                TextSpan(
-                                  text: '  ${counts[type] ?? 0}',
-                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

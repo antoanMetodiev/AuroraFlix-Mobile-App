@@ -321,16 +321,32 @@ class _RankedRow extends StatelessWidget {
   }
 }
 
-/// Splits the titles round-robin into [count] columns, then repeats each
-/// until it holds at least [minPerColumn], so even a short list fills the
-/// column's height before it loops (website: toColumns).
-List<List<RankedItem>> _toColumns(List<RankedItem> items, int count, int minPerColumn) {
-  final columns = List.generate(count, (_) => <RankedItem>[]);
-  for (var i = 0; i < items.length; i++) {
-    columns[i % count].add(items[i]);
+/// Splits the titles into [count] endless columns (website: lib/poster-columns.ts).
+///
+/// With plenty of titles each column gets its own (#1, #4, #7… in the
+/// first). With few (the home screen keeps the top 5) round-robin left a
+/// column with one title repeated over and over, so then every column
+/// carries the whole list, each starting at a different place. Either way a
+/// column is repeated until it holds at least [minPerColumn] cards.
+List<List<T>> toPosterColumns<T>(List<T> items, int count, int minPerColumn) {
+  if (items.isEmpty || count <= 0) return [];
+  final columnCount = count < items.length ? count : items.length;
+
+  final List<List<T>> columns;
+  if (items.length >= columnCount * minPerColumn) {
+    columns = List.generate(columnCount, (_) => <T>[]);
+    for (var i = 0; i < items.length; i++) {
+      columns[i % columnCount].add(items[i]);
+    }
+  } else {
+    columns = List.generate(columnCount, (column) {
+      final offset = (column * items.length / columnCount).round();
+      return [...items.sublist(offset), ...items.sublist(0, offset)];
+    });
   }
+
   return [
-    for (final column in columns.where((column) => column.isNotEmpty))
+    for (final column in columns)
       [for (var i = 0; i < column.length * ((minPerColumn + column.length - 1) ~/ column.length); i++) column[i % column.length]],
   ];
 }
@@ -345,7 +361,7 @@ class _PosterColumns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final columns = _toColumns(items, count, 4);
+    final columns = toPosterColumns(items, count, 4);
     const gap = 12.0;
 
     return EdgeFade(
