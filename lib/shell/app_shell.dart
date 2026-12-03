@@ -265,6 +265,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                   onPricing: _goToPricing,
                   // ASSISTANT DISABLED: was `_closePopovers(); showAssistantPanel(context);`
                   onAssistant: _closePopovers,
+                  onContact: () {
+                    _closePopovers();
+                    context.go('/contact');
+                  },
                   onSignIn: () => _openAuth(ClerkAuthMode.signIn),
                   onSignUp: () => _openAuth(ClerkAuthMode.signUp),
                   onAvatar: () => setState(() {

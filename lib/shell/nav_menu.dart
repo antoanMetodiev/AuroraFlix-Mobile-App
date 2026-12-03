@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// ignore: unused_import — PAYMENTS / ASSISTANT DISABLED: their menu items use it.
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/auth/auth_controller.dart';
@@ -11,12 +10,14 @@ import '../widgets/user_avatar.dart';
 import '../widgets/pressable.dart';
 
 /// The hamburger sheet's contents — the website's mobile menu: what doesn't
-/// fit in the tab bar (pricing, AI assistant), then account + language.
+/// fit in the tab bar (Contact; pricing and the AI assistant while they
+/// were on), then account + language.
 class NavMenu extends ConsumerWidget {
   const NavMenu({
     super.key,
     required this.onPricing,
     required this.onAssistant,
+    required this.onContact,
     required this.onSignIn,
     required this.onSignUp,
     required this.onAvatar,
@@ -25,6 +26,9 @@ class NavMenu extends ConsumerWidget {
 
   final VoidCallback onPricing;
   final VoidCallback onAssistant;
+
+  /// Write to the creator (/contact) — on the website it's in the top nav.
+  final VoidCallback onContact;
   final VoidCallback onSignIn;
   final VoidCallback onSignUp;
 
@@ -46,6 +50,7 @@ class NavMenu extends ConsumerWidget {
         // ASSISTANT DISABLED — off for now, on the website too.
         // // The assistant is signed-in only, like on the website.
         // if (auth.isSignedIn) _MenuItem(icon: LucideIcons.sparkles, label: t('assistant.title'), onTap: onAssistant),
+        _MenuItem(icon: LucideIcons.mail, label: t('nav.contact'), onTap: onContact),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Divider(height: 1, thickness: 1, color: AppColors.fg(0.1)),
@@ -83,7 +88,6 @@ class NavMenu extends ConsumerWidget {
   }
 }
 
-// ignore: unused_element — PAYMENTS / ASSISTANT DISABLED: their menu items use it.
 class _MenuItem extends StatelessWidget {
   // ignore: unused_element_parameter — PAYMENTS / ASSISTANT DISABLED: their menu items pass it.
   const _MenuItem({this.icon, this.leading, required this.label, required this.onTap});
