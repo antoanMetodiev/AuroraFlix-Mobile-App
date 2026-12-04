@@ -64,15 +64,14 @@ class FriendsState {
   );
 }
 
-const _watchingPollInterval = Duration(seconds: 5);
-const _listsPollInterval = Duration(seconds: 30);
 const _reconnectStart = Duration(milliseconds: 300);
 const _reconnectMax = Duration(seconds: 8);
 
 /// One shared friends store (website: useFriends + useFriendRequestSocket):
 /// friends, incoming / outgoing requests and who's watching what. Refreshed
-/// on sign-in, on every live event, after every action and every 30s;
-/// "watching" every 5s on top of the live pushes.
+/// on sign-in, on every live event and after every action. No polling (the
+/// 5s / 30s polls were removed 2026-12-04, as on the site): a socket that
+/// comes back after a drop re-reads everything once ('socket_reconnected').
 class FriendsController extends Notifier<FriendsState> {
   Future<void>? _inFlight;
 
@@ -82,14 +81,8 @@ class FriendsController extends Notifier<FriendsState> {
     if (!auth.$1) return const FriendsState(isLoading: true);
     if (auth.$2 == null) return const FriendsState();
 
-    final timers = [Timer.periodic(_watchingPollInterval, (_) => _refreshWatching()), Timer.periodic(_listsPollInterval, (_) => refresh())];
-    final socket = _FriendsSocket(getToken: () => ref.read(authProvider.notifier).getToken(), onMessage: _onMessage)..connect();
-    ref.onDispose(() {
-      for (final timer in timers) {
-        timer.cancel();
-      }
-      socket.close();
-    });
+    final socket = _FriendsSocket(getToken: () => ref.read(authProvider.notifier).getToken(), onMessage: _onMessage, onReconnected: _onReconnected)..connect();
+    ref.onDispose(socket.close);
 
     Future.microtask(refresh);
     return const FriendsState(isLoading: true);
@@ -118,9 +111,11 @@ class FriendsController extends Notifier<FriendsState> {
     }();
   }
 
-  Future<void> _refreshWatching() async {
-    final watching = await _api.friendsWatching();
-    if (_signedIn) state = state.copyWith(watching: watching);
+  /// Pushes sent while the socket was down are lost: re-read once, and let the
+  /// bell recount (website: the "socket_reconnected" friends event).
+  void _onReconnected() {
+    ref.read(friendsEventsProvider)._friends.add('socket_reconnected');
+    refresh();
   }
 
   void _onMessage(Map<String, dynamic> data) {
@@ -179,10 +174,14 @@ final friendsProvider = NotifierProvider<FriendsController, FriendsState>(Friend
 /// `wss://…/ws?token=<session token>`, reconnecting with a doubling backoff
 /// (300ms → 8s) whenever it drops.
 class _FriendsSocket {
-  _FriendsSocket({required this.getToken, required this.onMessage});
+  _FriendsSocket({required this.getToken, required this.onMessage, required this.onReconnected});
 
   final Future<String?> Function() getToken;
   final void Function(Map<String, dynamic> data) onMessage;
+  final void Function() onReconnected;
+
+  /// Set once the first connection opened: a later open is a reconnect.
+  bool _everOpened = false;
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _subscription;
@@ -220,6 +219,8 @@ class _FriendsSocket {
       await channel.ready;
       _opened = true;
       _delay = _reconnectStart;
+      if (_everOpened && !_closed) onReconnected();
+      _everOpened = true;
     } catch (_) {
       _scheduleReconnect();
     }

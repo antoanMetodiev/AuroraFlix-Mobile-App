@@ -12,20 +12,17 @@ import 'friend_widgets.dart';
 import 'user_profile_modal.dart';
 import '../../widgets/pressable.dart';
 
-/// Unseen notifications for the bell's "+N" — every 25s and on every live
-/// friend event (website: NotificationsBell's poll).
+/// Unseen notifications for the bell's "+N" — on sign-in and on every live
+/// friend event, including a socket reconnect (website: NotificationsBell).
+/// No polling.
 class NotificationCountController extends Notifier<int> {
   @override
   int build() {
     final signedInAs = ref.watch(authProvider.select((auth) => auth.user?.id));
     if (signedInAs == null) return 0;
 
-    final timer = Timer.periodic(const Duration(seconds: 25), (_) => refresh());
     final events = ref.read(friendsEventsProvider).friendEvents.listen((_) => refresh());
-    ref.onDispose(() {
-      timer.cancel();
-      events.cancel();
-    });
+    ref.onDispose(events.cancel);
     Future.microtask(refresh);
     return 0;
   }
