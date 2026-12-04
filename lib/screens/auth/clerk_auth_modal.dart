@@ -75,6 +75,8 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
   ClerkSignUp? _signUp;
   bool _busy = false;
   bool _googleBusy = false;
+  bool _facebookBusy = false;
+  bool _facebookEnabled = false;
   bool _signOutOthers = true;
 
   /// Errors keyed by the field they belong to (`email`, `password`, `code`,
@@ -237,6 +239,32 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
     _closeIfSignedIn();
   }, fallbackField: 'code');
 
+  @override
+  void initState() {
+    super.initState();
+    _auth.enabledSocialProviders().then((providers) {
+      if (mounted && providers.contains('facebook')) setState(() => _facebookEnabled = true);
+    });
+  }
+
+  // --- Facebook --------------------------------------------------------------
+
+  Future<void> _facebook() async {
+    if (_facebookBusy) return;
+    setState(() {
+      _facebookBusy = true;
+      _errors = const {};
+    });
+    try {
+      await _auth.signInWithFacebook();
+      _closeIfSignedIn();
+    } on ClerkException catch (error) {
+      if (mounted) setState(() => _errors = {'form': error.message});
+    } finally {
+      if (mounted) setState(() => _facebookBusy = false);
+    }
+  }
+
   // --- Google ----------------------------------------------------------------
 
   Future<void> _google() async {
@@ -363,6 +391,10 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
           subtitle: 'Welcome back! Please sign in to continue',
           body: [
             ClerkGoogleButton(onPressed: _google, loading: _googleBusy),
+            if (_facebookEnabled) ...[
+              const SizedBox(height: 8),
+              ClerkFacebookButton(onPressed: _facebook, loading: _facebookBusy),
+            ],
             const SizedBox(height: 24),
             const ClerkDivider(),
             const SizedBox(height: 24),
@@ -525,6 +557,10 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
           subtitle: 'Welcome! Please fill in the details to get started.',
           body: [
             ClerkGoogleButton(onPressed: _google, loading: _googleBusy),
+            if (_facebookEnabled) ...[
+              const SizedBox(height: 8),
+              ClerkFacebookButton(onPressed: _facebook, loading: _facebookBusy),
+            ],
             const SizedBox(height: 24),
             const ClerkDivider(),
             const SizedBox(height: 24),

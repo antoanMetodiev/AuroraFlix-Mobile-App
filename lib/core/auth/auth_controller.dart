@@ -219,8 +219,27 @@ class AuthController extends Notifier<AuthState> {
   /// "transferable" and is turned into a sign-up — same as the website.
   ///
   /// Returns false if the person closed the browser without finishing.
-  Future<bool> signInWithGoogle() async {
-    final body = await _call('POST', '/client/sign_ins', form: {'strategy': 'oauth_google', 'redirect_url': _oauthRedirectUrl});
+  Future<bool> signInWithGoogle() => signInWithOAuth('google');
+
+  /// "Continue with Facebook" — the same flow as Google ('oauth_facebook').
+  Future<bool> signInWithFacebook() => signInWithOAuth('facebook');
+
+  /// Which social sign-ins the Clerk instance has switched on
+  /// (`/environment` → `user_settings.social.oauth_*.enabled`), so a
+  /// button only shows once it works — the website's prebuilt `<SignIn/>` does
+  /// the same. Empty on any error.
+  Future<Set<String>> enabledSocialProviders() async {
+    try {
+      final body = await _api.request('GET', '/environment');
+      return socialProvidersFromEnvironment(body);
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// [provider] is Clerk's name without the prefix: 'google', 'facebook'.
+  Future<bool> signInWithOAuth(String provider) async {
+    final body = await _call('POST', '/client/sign_ins', form: {'strategy': 'oauth_$provider', 'redirect_url': _oauthRedirectUrl});
     final started = ClerkSignIn.fromJson(body['response'] as Map<String, dynamic>);
     final consentUrl = started.firstFactorVerification.externalRedirectUrl;
     if (consentUrl == null) throw ClerkException.network();
@@ -385,3 +404,14 @@ class AuthController extends Notifier<AuthState> {
 }
 
 final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// The social providers an `/environment` answer has enabled, without the
+/// 'oauth_' prefix. Public for tests.
+Set<String> socialProvidersFromEnvironment(Map<String, dynamic> body) {
+  final social = ((body['user_settings'] as Map<String, dynamic>?)?['social']) as Map<String, dynamic>? ?? const {};
+  return {
+    for (final entry in social.entries)
+      if (entry.value is Map && (entry.value as Map)['enabled'] == true && (entry.value as Map)['authenticatable'] != false)
+        entry.key.replaceFirst('oauth_', ''),
+  };
+}

@@ -151,6 +151,48 @@ class ClerkGoogleButton extends StatelessWidget {
   }
 }
 
+/// "Continue with Facebook" — the same block button as Google.
+class ClerkFacebookButton extends StatelessWidget {
+  const ClerkFacebookButton({super.key, required this.onPressed, this.loading = false});
+
+  final VoidCallback? onPressed;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: loading ? null : onPressed,
+      pressedScale: 0.98,
+      child: Container(
+        height: 38,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
+          border: Border.all(color: ClerkColors.inputBorder),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (loading)
+              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            else
+              SvgPicture.string(_facebookLogo, width: 16, height: 16),
+            const SizedBox(width: 12),
+            const Text(
+              'Continue with Facebook',
+              style: TextStyle(fontSize: _base, fontWeight: FontWeight.w500, color: ClerkColors.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _facebookLogo = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.12 15.47 15.65 12h-3.33V9.75c0-.95.47-1.87 1.96-1.87h1.51V4.93s-1.37-.23-2.68-.23c-2.74 0-4.53 1.66-4.53 4.66V12H5.53v3.47h3.05V24h3.74v-8.53h2.8z"/></svg>
+''';
+
 class ClerkDivider extends StatelessWidget {
   const ClerkDivider({super.key, this.label = 'or'});
 
