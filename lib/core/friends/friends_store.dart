@@ -190,13 +190,19 @@ class _FriendsSocket {
   Duration _delay = _reconnectStart;
   bool _closed = false;
 
+  /// Primary gateway first; a socket that never opens switches the next
+  /// attempt to the backup (Render) and back.
+  String _base = wsBaseUrl;
+  bool _opened = false;
+
   Future<void> connect() async {
     if (_closed) return;
     final token = await getToken();
     if (token == null || _closed) return;
 
     try {
-      final channel = WebSocketChannel.connect(Uri.parse('$wsBaseUrl/ws?token=${Uri.encodeComponent(token)}'));
+      _opened = false;
+      final channel = WebSocketChannel.connect(Uri.parse('$_base/ws?token=${Uri.encodeComponent(token)}'));
       _channel = channel;
       _subscription = channel.stream.listen(
         (message) {
@@ -212,6 +218,7 @@ class _FriendsSocket {
         cancelOnError: true,
       );
       await channel.ready;
+      _opened = true;
       _delay = _reconnectStart;
     } catch (_) {
       _scheduleReconnect();
@@ -222,6 +229,7 @@ class _FriendsSocket {
     if (_closed || (_reconnect?.isActive ?? false)) return;
     _subscription?.cancel();
     _channel = null;
+    if (!_opened && wsFallbackUrl.isNotEmpty) _base = _base == wsBaseUrl ? wsFallbackUrl : wsBaseUrl;
     _reconnect = Timer(_delay, connect);
     final doubled = _delay * 2;
     _delay = doubled > _reconnectMax ? _reconnectMax : doubled;

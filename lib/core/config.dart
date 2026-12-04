@@ -9,10 +9,22 @@ import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 /// header, so the gateway's CORS allowlist never applies to it; and for
 /// browser testing, `flutter run -d chrome --web-port 5173` serves from
 /// http://localhost:5173, which that allowlist already includes.
-const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://lumo-api-gateway.onrender.com');
+///
+/// The primary gateway is the Oracle VM behind the Cloudflare Tunnel; the
+/// Render gateway is the backup [ApiClient] falls back to when Oracle is
+/// unreachable (same rules as the website's lib/gateway-fetch.ts).
+const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://origin.auroraflix.cloud');
 
-/// Same gateway, ws(s):// scheme — for the friends/presence socket.
+/// Backup gateway (Render). Empty = no fallback, which is the default when a
+/// run points [apiBaseUrl] somewhere else (e.g. a local gateway).
+const String apiFallbackUrl = String.fromEnvironment(
+  'API_FALLBACK_URL',
+  defaultValue: bool.hasEnvironment('API_BASE_URL') ? '' : 'https://lumo-api-gateway.onrender.com',
+);
+
+/// Same gateways, ws(s):// scheme — for the friends/presence socket.
 final String wsBaseUrl = apiBaseUrl.replaceFirst(RegExp('^http'), 'ws');
+final String wsFallbackUrl = apiFallbackUrl.replaceFirst(RegExp('^http'), 'ws');
 
 /// Clerk's Frontend API for the production instance (the publishable key
 /// pk_live_Y2xlcmsuYXVyb3JhZmxpeC5jbG91ZCQ decodes to this host).
