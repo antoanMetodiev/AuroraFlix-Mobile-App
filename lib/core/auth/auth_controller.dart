@@ -221,8 +221,6 @@ class AuthController extends Notifier<AuthState> {
   /// Returns false if the person closed the browser without finishing.
   Future<bool> signInWithGoogle() => signInWithOAuth('google');
 
-  /// "Continue with Facebook" — the same flow as Google ('oauth_facebook').
-  Future<bool> signInWithFacebook() => signInWithOAuth('facebook');
 
   /// Which social sign-ins the Clerk instance has switched on
   /// (`/environment` → `user_settings.social.oauth_*.enabled`), so a
@@ -237,7 +235,8 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// [provider] is Clerk's name without the prefix: 'google', 'facebook'.
+  /// [provider] is Clerk's name without the prefix: 'google', 'facebook',
+  /// 'microsoft'.
   Future<bool> signInWithOAuth(String provider) async {
     final body = await _call('POST', '/client/sign_ins', form: {'strategy': 'oauth_$provider', 'redirect_url': _oauthRedirectUrl});
     final started = ClerkSignIn.fromJson(body['response'] as Map<String, dynamic>);
@@ -415,3 +414,9 @@ Set<String> socialProvidersFromEnvironment(Map<String, dynamic> body) {
         entry.key.replaceFirst('oauth_', ''),
   };
 }
+
+/// The social buttons in the order Clerk's prebuilt `<SignIn/>` shows them on
+/// the website: clerk-js sorts the enabled strategies alphabetically
+/// (`authenticatableSocialStrategies` → `.sort()`). Google alone when
+/// `/environment` couldn't be read, so the sheet never loses its main button.
+List<String> socialButtonOrder(Set<String> enabled) => enabled.isEmpty ? const ['google'] : (enabled.toList()..sort());

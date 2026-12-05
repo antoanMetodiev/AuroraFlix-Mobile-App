@@ -113,81 +113,109 @@ class ClerkGoogleLogo extends StatelessWidget {
   Widget build(BuildContext context) => SvgPicture.string(_googleLogo, width: size, height: size);
 }
 
-/// "Continue with Google" — Clerk's block social button.
-class ClerkGoogleButton extends StatelessWidget {
-  const ClerkGoogleButton({super.key, required this.onPressed, this.loading = false});
+/// The social providers we have a logo for, keyed by Clerk's name (without
+/// the `oauth_` prefix).
+const clerkSocialLabels = {'facebook': 'Facebook', 'google': 'Google', 'microsoft': 'Microsoft'};
 
-  final VoidCallback? onPressed;
-  final bool loading;
+String _socialLogo(String provider) => switch (provider) {
+      'facebook' => _facebookLogo,
+      'microsoft' => _microsoftLogo,
+      _ => _googleLogo,
+    };
+
+/// The social sign-in buttons, laid out like Clerk's prebuilt `<SignIn/>` on
+/// the website (`socialButtonsVariant: 'auto'`): a full-width "Continue with
+/// X" button each while fewer than 3 are on, otherwise one row of logo-only
+/// buttons. [providers] must already be in Clerk's order
+/// (`socialButtonOrder`); ones we have no logo for are left out.
+class ClerkSocialButtons extends StatelessWidget {
+  const ClerkSocialButtons({super.key, required this.providers, required this.onPressed, this.busy});
+
+  final List<String> providers;
+  final ValueChanged<String> onPressed;
+
+  /// The provider whose sign-in is running, if any.
+  final String? busy;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: loading ? null : onPressed,
-      pressedScale: 0.98,
-      child: Container(
-        height: 38,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
-          border: Border.all(color: ClerkColors.inputBorder),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (loading)
-              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-            else
-              SvgPicture.string(_googleLogo, width: 16, height: 16),
-            const SizedBox(width: 12),
-            const Text(
-              'Continue with Google',
-              style: TextStyle(fontSize: _base, fontWeight: FontWeight.w500, color: ClerkColors.text),
-            ),
+    final shown = [for (final provider in providers) if (clerkSocialLabels.containsKey(provider)) provider];
+    final iconOnly = shown.length >= 3;
+    final buttons = [
+      for (final provider in shown)
+        _SocialButton(provider: provider, iconOnly: iconOnly, loading: busy == provider, onPressed: () => onPressed(provider)),
+    ];
+    if (!iconOnly) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, button) in buttons.indexed) ...[
+            if (index > 0) const SizedBox(height: 8),
+            button,
           ],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (final (index, button) in buttons.indexed) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(child: button),
+        ],
+      ],
+    );
+  }
+}
+
+class _SocialButton extends StatelessWidget {
+  const _SocialButton({required this.provider, required this.iconOnly, required this.loading, required this.onPressed});
+
+  final String provider;
+  final bool iconOnly;
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = 'Continue with ${clerkSocialLabels[provider]}';
+    return Semantics(
+      button: true,
+      label: iconOnly ? label : null,
+      child: Pressable(
+        onTap: loading ? null : onPressed,
+        pressedScale: 0.98,
+        child: Container(
+          height: 38,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.03),
+            borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
+            border: Border.all(color: ClerkColors.inputBorder),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (loading)
+                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              else
+                SvgPicture.string(_socialLogo(provider), width: 16, height: 16),
+              if (!iconOnly) ...[
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: _base, fontWeight: FontWeight.w500, color: ClerkColors.text),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// "Continue with Facebook" — the same block button as Google.
-class ClerkFacebookButton extends StatelessWidget {
-  const ClerkFacebookButton({super.key, required this.onPressed, this.loading = false});
-
-  final VoidCallback? onPressed;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: loading ? null : onPressed,
-      pressedScale: 0.98,
-      child: Container(
-        height: 38,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
-          border: Border.all(color: ClerkColors.inputBorder),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (loading)
-              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-            else
-              SvgPicture.string(_facebookLogo, width: 16, height: 16),
-            const SizedBox(width: 12),
-            const Text(
-              'Continue with Facebook',
-              style: TextStyle(fontSize: _base, fontWeight: FontWeight.w500, color: ClerkColors.text),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+const _microsoftLogo = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 23"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>
+''';
 
 const _facebookLogo = '''
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.12 15.47 15.65 12h-3.33V9.75c0-.95.47-1.87 1.96-1.87h1.51V4.93s-1.37-.23-2.68-.23c-2.74 0-4.53 1.66-4.53 4.66V12H5.53v3.47h3.05V24h3.74v-8.53h2.8z"/></svg>

@@ -74,9 +74,12 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
   ClerkSignIn? _signIn;
   ClerkSignUp? _signUp;
   bool _busy = false;
-  bool _googleBusy = false;
-  bool _facebookBusy = false;
-  bool _facebookEnabled = false;
+  /// The social sign-in being run, if any ('google', 'microsoft', …).
+  String? _socialBusy;
+
+  /// The social buttons, in Clerk's order; Google alone until `/environment`
+  /// answers.
+  List<String> _socialProviders = const ['google'];
   bool _signOutOthers = true;
 
   /// Errors keyed by the field they belong to (`email`, `password`, `code`,
@@ -243,43 +246,25 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
   void initState() {
     super.initState();
     _auth.enabledSocialProviders().then((providers) {
-      if (mounted && providers.contains('facebook')) setState(() => _facebookEnabled = true);
+      if (mounted) setState(() => _socialProviders = socialButtonOrder(providers));
     });
   }
 
-  // --- Facebook --------------------------------------------------------------
+  // --- Google / Facebook / Microsoft -----------------------------------------
 
-  Future<void> _facebook() async {
-    if (_facebookBusy) return;
+  Future<void> _social(String provider) async {
+    if (_socialBusy != null) return;
     setState(() {
-      _facebookBusy = true;
+      _socialBusy = provider;
       _errors = const {};
     });
     try {
-      await _auth.signInWithFacebook();
+      await _auth.signInWithOAuth(provider);
       _closeIfSignedIn();
     } on ClerkException catch (error) {
       if (mounted) setState(() => _errors = {'form': error.message});
     } finally {
-      if (mounted) setState(() => _facebookBusy = false);
-    }
-  }
-
-  // --- Google ----------------------------------------------------------------
-
-  Future<void> _google() async {
-    if (_googleBusy) return;
-    setState(() {
-      _googleBusy = true;
-      _errors = const {};
-    });
-    try {
-      await _auth.signInWithGoogle();
-      _closeIfSignedIn();
-    } on ClerkException catch (error) {
-      if (mounted) setState(() => _errors = {'form': error.message});
-    } finally {
-      if (mounted) setState(() => _googleBusy = false);
+      if (mounted) setState(() => _socialBusy = null);
     }
   }
 
@@ -390,11 +375,7 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
           title: 'Sign in to $clerkApplicationName',
           subtitle: 'Welcome back! Please sign in to continue',
           body: [
-            ClerkGoogleButton(onPressed: _google, loading: _googleBusy),
-            if (_facebookEnabled) ...[
-              const SizedBox(height: 8),
-              ClerkFacebookButton(onPressed: _facebook, loading: _facebookBusy),
-            ],
+            ClerkSocialButtons(providers: _socialProviders, busy: _socialBusy, onPressed: _social),
             const SizedBox(height: 24),
             const ClerkDivider(),
             const SizedBox(height: 24),
@@ -556,11 +537,7 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
           title: 'Create your account',
           subtitle: 'Welcome! Please fill in the details to get started.',
           body: [
-            ClerkGoogleButton(onPressed: _google, loading: _googleBusy),
-            if (_facebookEnabled) ...[
-              const SizedBox(height: 8),
-              ClerkFacebookButton(onPressed: _facebook, loading: _facebookBusy),
-            ],
+            ClerkSocialButtons(providers: _socialProviders, busy: _socialBusy, onPressed: _social),
             const SizedBox(height: 24),
             const ClerkDivider(),
             const SizedBox(height: 24),
