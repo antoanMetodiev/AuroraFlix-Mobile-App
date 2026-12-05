@@ -39,49 +39,66 @@ class AuroraImage extends StatelessWidget {
     return _image(source);
   }
 
-  Widget _image(String source) {
-
-    // In the browser (where the app is tested), an image the website already
-    // loaded sits in Chrome's cache without its CORS header, so the CORS
-    // fetch Flutter makes fails. The <img>-element fallback for that is a
-    // trap: every such image becomes an HTML element with its own canvas
-    // layer, and a grid of 30 posters freezes the page. A query parameter
-    // gives each URL its own cache entry instead (the CDNs ignore it).
-    // Native builds never hit any of this.
-    if (kIsWeb) {
-      final uri = Uri.parse(source);
-      final bustable = const {'image.tmdb.org', 'res.cloudinary.com', 'img.clerk.com'}.contains(uri.host);
-      return Image.network(
-        bustable ? uri.replace(queryParameters: {...uri.queryParameters, 'app': '1'}).toString() : source,
+  Widget _image(String source) => _RevealImage(
+        image: auroraImageProvider(source),
         fit: fit,
         alignment: alignment,
         width: width,
         height: height,
-        webHtmlElementStrategy: bustable ? WebHtmlElementStrategy.never : WebHtmlElementStrategy.fallback,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-          if (wasSynchronouslyLoaded) return child;
-          return Stack(
-            fit: StackFit.passthrough,
-            children: [
-              if (frame == null) const Shimmer(),
-              AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 450), curve: auroraEase, child: child),
-            ],
-          );
-        },
-        errorBuilder: (context, error, stackTrace) => ColoredBox(color: AppColors.fg(0.05)),
       );
-    }
+}
 
-    return CachedNetworkImage(
-      imageUrl: source,
-      fit: fit,
-      alignment: alignment,
-      width: width,
-      height: height,
-      fadeInDuration: const Duration(milliseconds: 450),
-      fadeInCurve: auroraEase,
-      placeholder: (context, url) => const Shimmer(),
-      errorWidget: (context, url, error) => ColoredBox(color: AppColors.fg(0.05)),
+/// A load that ends this soon after the image was asked for counts as instant
+/// (memory or disk cache): it just appears. Same rule as the website
+/// (my-app lib/image-reveal.ts INSTANT_MS).
+const instantLoad = Duration(milliseconds: 120);
+
+/// Whether an image whose first frame arrived [elapsed] after it was asked
+/// for fades in (the visitor watched it load) or simply appears.
+bool fadesIn(Duration elapsed) => elapsed >= instantLoad;
+
+/// Shimmer while the image downloads, then a 450 ms fade, but only when the
+/// load actually took a while: a cached poster appears at once instead of
+/// replaying the fade every time (it made the app feel slower than it was).
+class _RevealImage extends StatefulWidget {
+  const _RevealImage({required this.image, required this.fit, required this.alignment, this.width, this.height});
+
+  final ImageProvider image;
+  final BoxFit fit;
+  final Alignment alignment;
+  final double? width;
+  final double? height;
+
+  @override
+  State<_RevealImage> createState() => _RevealImageState();
+}
+
+class _RevealImageState extends State<_RevealImage> {
+  final Stopwatch _since = Stopwatch()..start();
+  bool? _fade;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image(
+      image: widget.image,
+      fit: widget.fit,
+      alignment: widget.alignment,
+      width: widget.width,
+      height: widget.height,
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded) return child;
+        if (frame != null) _fade ??= fadesIn(_since.elapsed);
+        if (frame != null && _fade == false) return child;
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            if (frame == null) const Shimmer(),
+            AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 450), curve: auroraEase, child: child),
+          ],
+        );
+      },
+      errorBuilder: (context, error, stackTrace) => ColoredBox(color: AppColors.fg(0.05)),
     );
   }
 }
