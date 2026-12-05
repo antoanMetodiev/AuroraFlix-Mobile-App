@@ -277,7 +277,7 @@ class _SuggestionRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final poster = tmdbImage(record.posterImgURL, TmdbSize.w342);
+    final poster = tmdbImage(record.posterImgURL, TmdbSize.w154);
 
     return Pressable(
       onTap: onTap,

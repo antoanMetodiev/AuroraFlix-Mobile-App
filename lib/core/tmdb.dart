@@ -1,7 +1,7 @@
 import '../models/models.dart';
 
 /// Port of my-app/lib/tmdb.ts — TMDB image URLs and the movie id/slug rules.
-enum TmdbSize { w300, w342, w500, w780, w1280, original }
+enum TmdbSize { w154, w300, w342, w500, w780, w1280, original }
 
 const _tmdbImageBase = 'https://image.tmdb.org/t/p';
 
