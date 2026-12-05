@@ -26,6 +26,27 @@ abstract final class ClerkColors {
 /// Clerk's base type size is 0.8125rem.
 const double _base = 13;
 
+/// Marks the sign-in / sign-up sheet. Inside it the fields, buttons and
+/// header take the website's restyled sign-in card (globals.css, the
+/// `.cl-signIn-root` / `.cl-signUp-root` block): 48px controls, 14px radius,
+/// bolder text. Manage account keeps Clerk's stock look, as `<UserProfile/>`
+/// does on the site.
+class ClerkAuthForm extends InheritedWidget {
+  const ClerkAuthForm({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ClerkAuthForm>() != null;
+
+  @override
+  bool updateShouldNotify(ClerkAuthForm oldWidget) => false;
+}
+
+/// The auth card's numbers (website: 3rem controls, 0.875rem radius).
+abstract final class ClerkAuthSizes {
+  static const control = 48.0;
+  static const radius = 14.0;
+  static const text = 15.0;
+}
+
 class ClerkHeader extends StatelessWidget {
   const ClerkHeader({super.key, required this.title, this.subtitle});
 
@@ -34,19 +55,26 @@ class ClerkHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ClerkAuthForm.of(context);
     return Column(
       children: [
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, height: 1.4, fontWeight: FontWeight.w700, color: ClerkColors.text),
+          style: TextStyle(
+            fontSize: auth ? 22 : 17,
+            height: 1.4,
+            fontWeight: FontWeight.w700,
+            letterSpacing: auth ? -0.44 : null,
+            color: ClerkColors.text,
+          ),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
           Text(
             subtitle!,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: _base, height: 1.4, color: ClerkColors.muted),
+            style: TextStyle(fontSize: _base, height: 1.4, color: auth ? Colors.white.withValues(alpha: 0.55) : ClerkColors.muted),
           ),
         ],
       ],
@@ -67,6 +95,7 @@ class ClerkPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
+    final auth = ClerkAuthForm.of(context);
     return Pressable(
       onTap: enabled ? onPressed : null,
       pressedScale: 0.98,
@@ -74,12 +103,14 @@ class ClerkPrimaryButton extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         opacity: enabled || loading ? 1 : 0.6,
         child: Container(
-          height: 38,
+          height: auth ? ClerkAuthSizes.control : 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 2, offset: const Offset(0, 1))],
+            borderRadius: BorderRadius.circular(auth ? ClerkAuthSizes.radius : ClerkColors.radius * 0.66),
+            boxShadow: auth
+                ? [BoxShadow(color: Colors.white.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 8))]
+                : [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 2, offset: const Offset(0, 1))],
           ),
           child: loading
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onWhite))
@@ -88,7 +119,11 @@ class ClerkPrimaryButton extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onWhite),
+                      style: TextStyle(
+                        fontSize: auth ? ClerkAuthSizes.text : 14,
+                        fontWeight: auth ? FontWeight.w700 : FontWeight.w600,
+                        color: AppColors.onWhite,
+                      ),
                     ),
                     if (caret) ...[const SizedBox(width: 6), const Icon(Icons.play_arrow_rounded, size: 12, color: AppColors.onWhite)],
                   ],
@@ -118,10 +153,10 @@ class ClerkGoogleLogo extends StatelessWidget {
 const clerkSocialLabels = {'facebook': 'Facebook', 'google': 'Google', 'microsoft': 'Microsoft'};
 
 String _socialLogo(String provider) => switch (provider) {
-      'facebook' => _facebookLogo,
-      'microsoft' => _microsoftLogo,
-      _ => _googleLogo,
-    };
+  'facebook' => _facebookLogo,
+  'microsoft' => _microsoftLogo,
+  _ => _googleLogo,
+};
 
 /// The social sign-in buttons, laid out like Clerk's prebuilt `<SignIn/>` on
 /// the website (`socialButtonsVariant: 'auto'`): a full-width "Continue with
@@ -139,7 +174,10 @@ class ClerkSocialButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = [for (final provider in providers) if (clerkSocialLabels.containsKey(provider)) provider];
+    final shown = [
+      for (final provider in providers)
+        if (clerkSocialLabels.containsKey(provider)) provider,
+    ];
     final iconOnly = shown.length >= 3;
     final buttons = [
       for (final provider in shown)
@@ -149,19 +187,13 @@ class ClerkSocialButtons extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (index, button) in buttons.indexed) ...[
-            if (index > 0) const SizedBox(height: 8),
-            button,
-          ],
+          for (final (index, button) in buttons.indexed) ...[if (index > 0) const SizedBox(height: 10), button],
         ],
       );
     }
     return Row(
       children: [
-        for (final (index, button) in buttons.indexed) ...[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(child: button),
-        ],
+        for (final (index, button) in buttons.indexed) ...[if (index > 0) const SizedBox(width: 10), Expanded(child: button)],
       ],
     );
   }
@@ -178,6 +210,19 @@ class _SocialButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = 'Continue with ${clerkSocialLabels[provider]}';
+    // The logo on a small white tile (website: .cl-socialButtonsProviderIcon).
+    final tile = iconOnly ? 28.0 : 32.0;
+    final logo = Container(
+      width: tile,
+      height: tile,
+      padding: EdgeInsets.all(iconOnly ? 6 : 7.2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(9.6),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: SvgPicture.string(_socialLogo(provider)),
+    );
     return Semantics(
       button: true,
       label: iconOnly ? label : null,
@@ -185,26 +230,40 @@ class _SocialButton extends StatelessWidget {
         onTap: loading ? null : onPressed,
         pressedScale: 0.98,
         child: Container(
-          height: 38,
+          height: ClerkAuthSizes.control,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
-            border: Border.all(color: ClerkColors.inputBorder),
+            color: Colors.white.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(ClerkAuthSizes.radius),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: iconOnly ? MainAxisAlignment.center : MainAxisAlignment.start,
             children: [
               if (loading)
-                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                SizedBox(
+                  width: tile,
+                  height: tile,
+                  child: const Center(
+                    child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                  ),
+                )
               else
-                SvgPicture.string(_socialLogo(provider), width: 16, height: 16),
-              if (!iconOnly) ...[
-                const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: _base, fontWeight: FontWeight.w500, color: ClerkColors.text),
+                logo,
+              if (!iconOnly)
+                // Centred in the button, offset by the tile so it looks centred too.
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 14, right: tile),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: ClerkAuthSizes.text, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ),
                 ),
-              ],
             ],
           ),
         ),
@@ -228,18 +287,38 @@ class ClerkDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = Expanded(child: Container(height: 1, color: ClerkColors.border));
+    if (!ClerkAuthForm.of(context)) {
+      final line = Expanded(child: Container(height: 1, color: ClerkColors.border));
+      return Row(
+        children: [
+          line,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: _base, color: ClerkColors.muted),
+            ),
+          ),
+          line,
+        ],
+      );
+    }
+    // Website: hairlines that fade out to both ends, small uppercase "OR".
+    Widget line(List<Color> colors) => Expanded(
+      child: Container(
+        height: 1,
+        decoration: BoxDecoration(gradient: LinearGradient(colors: colors)),
+      ),
+    );
+    final mid = Colors.white.withValues(alpha: 0.18);
     return Row(
       children: [
-        line,
+        line([Colors.transparent, mid]),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            label,
-            style: TextStyle(fontSize: _base, color: ClerkColors.muted),
-          ),
+          child: Text(label.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.32, color: Colors.white.withValues(alpha: 0.45))),
         ),
-        line,
+        line([mid, Colors.transparent]),
       ],
     );
   }
@@ -294,6 +373,7 @@ class _ClerkTextFieldState extends State<ClerkTextField> {
   @override
   Widget build(BuildContext context) {
     final hasError = widget.error != null;
+    final auth = ClerkAuthForm.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,7 +382,11 @@ class _ClerkTextFieldState extends State<ClerkTextField> {
           children: [
             Text(
               widget.label,
-              style: const TextStyle(fontSize: _base, fontWeight: FontWeight.w500, color: ClerkColors.text),
+              style: TextStyle(
+                fontSize: _base,
+                fontWeight: auth ? FontWeight.w600 : FontWeight.w500,
+                color: auth ? Colors.white.withValues(alpha: 0.8) : ClerkColors.text,
+              ),
             ),
             const Spacer(),
             if (widget.optional) Text('Optional', style: TextStyle(fontSize: 12, color: ClerkColors.muted)),
@@ -314,19 +398,24 @@ class _ClerkTextFieldState extends State<ClerkTextField> {
           listenable: _focus,
           builder: (context, _) => AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            height: 38,
+            height: auth ? ClerkAuthSizes.control : 38,
             decoration: BoxDecoration(
-              color: ClerkColors.input,
-              borderRadius: BorderRadius.circular(ClerkColors.radius * 0.66),
+              color: auth ? Colors.white.withValues(alpha: 0.05) : ClerkColors.input,
+              borderRadius: BorderRadius.circular(auth ? ClerkAuthSizes.radius : ClerkColors.radius * 0.66),
               border: Border.all(
                 color: hasError
                     ? ClerkColors.danger
                     : _focus.hasFocus
-                    ? Colors.white.withValues(alpha: 0.5)
-                    : ClerkColors.inputBorder,
+                    ? Colors.white.withValues(alpha: auth ? 0.45 : 0.5)
+                    : (auth ? Colors.white.withValues(alpha: 0.1) : ClerkColors.inputBorder),
               ),
               boxShadow: _focus.hasFocus
-                  ? [BoxShadow(color: (hasError ? ClerkColors.danger : Colors.white).withValues(alpha: 0.18), spreadRadius: 3)]
+                  ? [
+                      BoxShadow(
+                        color: (hasError ? ClerkColors.danger : Colors.white).withValues(alpha: auth ? 0.08 : 0.18),
+                        spreadRadius: auth ? 4 : 3,
+                      ),
+                    ]
                   : null,
             ),
             child: Row(
@@ -342,13 +431,15 @@ class _ClerkTextFieldState extends State<ClerkTextField> {
                     textInputAction: widget.textInputAction,
                     onSubmitted: widget.onSubmitted,
                     cursorColor: Colors.white,
-                    style: const TextStyle(fontSize: _base, color: Colors.white),
+                    style: TextStyle(fontSize: auth ? ClerkAuthSizes.text : _base, color: Colors.white),
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,
                       hintText: widget.placeholder,
-                      hintStyle: TextStyle(fontSize: _base, color: Colors.white.withValues(alpha: 0.35)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      hintStyle: TextStyle(fontSize: auth ? ClerkAuthSizes.text : _base, color: Colors.white.withValues(alpha: 0.35)),
+                      contentPadding: auth
+                          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
+                          : const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                     ),
                   ),
                 ),
@@ -409,11 +500,14 @@ class ClerkFieldError extends StatelessWidget {
 
 /// Small text link (Clerk's "Forgot password?", "Use another method").
 class ClerkLink extends StatelessWidget {
-  const ClerkLink({super.key, required this.label, required this.onTap, this.muted = false});
+  const ClerkLink({super.key, required this.label, required this.onTap, this.muted = false, this.emphasized = false});
 
   final String label;
   final VoidCallback? onTap;
   final bool muted;
+
+  /// Bold and underlined — the footer's "Sign up" / "Sign in" on the auth card.
+  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +520,9 @@ class ClerkLink extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: _base,
-            fontWeight: FontWeight.w500,
+            fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+            decoration: emphasized ? TextDecoration.underline : null,
+            decorationColor: Colors.white,
             color: onTap == null ? ClerkColors.muted : (muted ? ClerkColors.muted : Colors.white),
           ),
         ),
@@ -648,12 +744,13 @@ class ClerkFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ClerkAuthForm.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.025),
-        border: Border(top: BorderSide(color: ClerkColors.border)),
+        color: auth ? null : Colors.white.withValues(alpha: 0.025),
+        border: Border(top: BorderSide(color: auth ? Colors.white.withValues(alpha: 0.06) : ClerkColors.border)),
       ),
       child: Column(
         children: [
@@ -665,7 +762,7 @@ class ClerkFooter extends StatelessWidget {
                   '$prompt ',
                   style: TextStyle(fontSize: _base, color: ClerkColors.muted),
                 ),
-                ClerkLink(label: actionLabel!, onTap: onAction),
+                ClerkLink(label: actionLabel!, onTap: onAction, emphasized: auth),
               ],
             ),
             const SizedBox(height: 14),

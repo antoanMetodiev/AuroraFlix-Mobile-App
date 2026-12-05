@@ -74,6 +74,7 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
   ClerkSignIn? _signIn;
   ClerkSignUp? _signUp;
   bool _busy = false;
+
   /// The social sign-in being run, if any ('google', 'microsoft', …).
   String? _socialBusy;
 
@@ -274,31 +275,40 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: ClerkColors.card,
-                    borderRadius: BorderRadius.circular(ClerkColors.radius * 1.33),
-                    border: Border.all(color: ClerkColors.border),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.55), blurRadius: 45, offset: const Offset(0, 20))],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 250),
-                    curve: auroraEase,
-                    alignment: Alignment.topCenter,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: KeyedSubtree(key: ValueKey(_page), child: _buildPage()),
+    // The sign-in / sign-up card look (website: globals.css .cl-signIn-root).
+    return ClerkAuthForm(
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Material(
+                  type: MaterialType.transparency,
+                  // Website: the restyled sign-in card (globals.css) — white 6% → 2%
+                  // glass over the black page, 24px corners, a deep shadow.
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF0F0F0F), Color(0xFF050505)],
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.7), blurRadius: 80, offset: const Offset(0, 30))],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      curve: auroraEase,
+                      alignment: Alignment.topCenter,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: KeyedSubtree(key: ValueKey(_page), child: _buildPage()),
+                      ),
                     ),
                   ),
                 ),
@@ -326,7 +336,7 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
         Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+              padding: const EdgeInsets.fromLTRB(32, 36, 32, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -522,11 +532,7 @@ class _ClerkAuthModalState extends ConsumerState<_ClerkAuthModal> {
               onSubmitted: (_) => _submitNewPassword(),
             ),
             const SizedBox(height: 20),
-            _Checkbox(
-              value: _signOutOthers,
-              label: 'Sign out of all other devices',
-              onChanged: (value) => setState(() => _signOutOthers = value),
-            ),
+            _Checkbox(value: _signOutOthers, label: 'Sign out of all other devices', onChanged: (value) => setState(() => _signOutOthers = value)),
             const SizedBox(height: 24),
             ClerkPrimaryButton(label: 'Reset Password', caret: false, loading: _busy, onPressed: _submitNewPassword),
           ],

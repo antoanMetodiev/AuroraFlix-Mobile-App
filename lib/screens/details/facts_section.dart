@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/i18n/locale.dart';
@@ -11,8 +10,8 @@ import '../../core/networks.dart';
 import '../../core/theme.dart';
 import '../../core/tmdb.dart';
 import '../../models/models.dart';
+import '../../widgets/brand_chip.dart';
 import '../../widgets/fade_in_image.dart';
-import '../../widgets/pressable.dart';
 import '../../widgets/section_heading.dart';
 
 /// A title's facts panel (GET /get-movie-facts, /get-series-facts).
@@ -61,7 +60,7 @@ typedef _Person = ({String name, String? photo, String initials, List<String> jo
 
 /// Crew shown — any more and the card gets crowded (same as the website).
 const _maxCrew = 3;
-typedef _Page = ({Widget icon, String url, String label});
+typedef _Page = ({Widget Function(Color color) icon, String url, String label, ChipBrand brand});
 
 /// The website's FactsSection, at phone width: the people behind the title
 /// (director / writers, a series' creators) with their photos, the key
@@ -94,7 +93,12 @@ class FactsSection extends ConsumerWidget {
     final tiles = <_Tile>[
       if (text('originalTitle') case final value?) (icon: LucideIcons.clapperboard, label: t('facts.originalTitle'), value: value, logo: null),
       if (language != null)
-        (icon: LucideIcons.messageCircle, label: t('facts.originalLanguage'), value: _languageNames[language]?[locale] ?? language.toUpperCase(), logo: null),
+        (
+          icon: LucideIcons.messageCircle,
+          label: t('facts.originalLanguage'),
+          value: _languageNames[language]?[locale] ?? language.toUpperCase(),
+          logo: null,
+        ),
       if (number('budget') case final value?) (icon: LucideIcons.creditCard, label: t('facts.budget'), value: usd.format(value), logo: null),
       if (number('revenue') case final value?) (icon: LucideIcons.flame, label: t('facts.revenue'), value: usd.format(value), logo: null),
       // Website: only the main (first) network — an anime can list 30 local stations.
@@ -124,22 +128,24 @@ class FactsSection extends ConsumerWidget {
             ],
           ),
     ];
-    final iconColor = AppColors.fg(0.8);
+    Widget Function(Color) fa(FaIconData glyph) =>
+        (color) => FaIcon(glyph, size: 15, color: color);
     final pages = <_Page>[
-      if (text('homepage') case final value?) (icon: Icon(LucideIcons.globe, size: 15, color: iconColor), url: value, label: t('facts.homepage')),
+      if (text('homepage') case final value?)
+        (icon: (color) => Icon(LucideIcons.globe, size: 15, color: color), url: value, label: t('facts.homepage'), brand: ChipBrand.homepage),
       if (text('imdbId') case final value?)
-        (icon: FaIcon(FontAwesomeIcons.imdb, size: 15, color: iconColor), url: 'https://www.imdb.com/title/$value/', label: 'IMDb'),
+        (icon: fa(FontAwesomeIcons.imdb), url: 'https://www.imdb.com/title/$value/', label: 'IMDb', brand: ChipBrand.imdb),
       if (text('facebookId') case final value?)
-        (icon: FaIcon(FontAwesomeIcons.facebook, size: 15, color: iconColor), url: 'https://www.facebook.com/$value', label: 'Facebook'),
+        (icon: fa(FontAwesomeIcons.facebook), url: 'https://www.facebook.com/$value', label: 'Facebook', brand: ChipBrand.facebook),
       if (text('instagramId') case final value?)
-        (icon: FaIcon(FontAwesomeIcons.instagram, size: 15, color: iconColor), url: 'https://www.instagram.com/$value/', label: 'Instagram'),
-      if (text('twitterId') case final value?)
-        (icon: FaIcon(FontAwesomeIcons.twitter, size: 15, color: iconColor), url: 'https://x.com/$value', label: 'X'),
+        (icon: fa(FontAwesomeIcons.instagram), url: 'https://www.instagram.com/$value/', label: 'Instagram', brand: ChipBrand.instagram),
+      if (text('twitterId') case final value?) (icon: fa(FontAwesomeIcons.twitter), url: 'https://x.com/$value', label: 'X', brand: ChipBrand.x),
       if (text('youtubeId') case final value?)
         (
-          icon: FaIcon(FontAwesomeIcons.youtube, size: 15, color: iconColor),
+          icon: fa(FontAwesomeIcons.youtube),
           url: 'https://www.youtube.com/${value.startsWith('@') ? value : '@$value'}',
           label: 'YouTube',
+          brand: ChipBrand.youtube,
         ),
     ];
     if (tiles.isEmpty && crew.isEmpty && pages.isEmpty) return const SizedBox.shrink();
@@ -210,31 +216,7 @@ class FactsSection extends ConsumerWidget {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [
-                for (final page in pages)
-                  Pressable(
-                    onTap: () => launchUrl(Uri.parse(page.url), mode: LaunchMode.externalApplication),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          page.icon,
-                          const SizedBox(width: 8),
-                          Text(
-                            page.label,
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.fg(0.8)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+              children: [for (final page in pages) BrandChip(brand: page.brand, icon: page.icon, label: page.label, url: page.url)],
             ),
           ],
         ],
@@ -338,7 +320,9 @@ class _FactTile extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  Expanded(child: Text(tile.value, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700))),
+                  Expanded(
+                    child: Text(tile.value, style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700)),
+                  ),
                   // Website: the network's logo, square, beside its name (the ten filter networks only).
                   if (tile.logo case final logo?) ...[
                     const SizedBox(width: 10),
@@ -349,13 +333,11 @@ class _FactTile extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: -6, offset: const Offset(0, 6))],
+                        boxShadow: [
+                          BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 20, spreadRadius: -6, offset: const Offset(0, 6)),
+                        ],
                       ),
-                      child: Image.network(
-                        tmdbImage(logo, TmdbSize.w300)!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
+                      child: Image.network(tmdbImage(logo, TmdbSize.w300)!, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                     ),
                   ],
                 ],

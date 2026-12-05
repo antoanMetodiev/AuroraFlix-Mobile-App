@@ -191,7 +191,6 @@ const Map<String, Map<String, String>> dictionary = {
   'player.bgSubtitles': {'en': 'Bulgarian subtitles', 'bg': 'Български субтитри'},
   'player.noAds': {'en': 'No ads', 'bg': 'Без реклами'},
   'player.bgAudio': {'en': 'BG audio', 'bg': 'БГ аудио'},
-  'card.trendingRank': {'en': '#{rank} today', 'bg': '№{rank} днес'},
   'player.noAdsDetail': {'en': 'No pop-ups and no redirects to other sites — just the movie.', 'bg': 'Без изскачащи прозорци и пренасочвания към други сайтове — само филмът.'},
   'player.manualSubsTitle': {'en': 'Turn on the Bulgarian subtitles', 'bg': 'Включи българските субтитри'},
   'player.autoSwitched': {'en': 'Player {from} didn\'t load this title — switched to Player {to}.', 'bg': 'Плейър {from} не зареди това заглавие — превключихме на Плейър {to}.'},

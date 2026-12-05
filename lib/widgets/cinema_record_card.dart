@@ -8,7 +8,6 @@ import '../core/navigation.dart';
 import '../core/theme.dart';
 import '../core/tmdb.dart';
 import '../models/models.dart';
-import '../core/trending_ranks.dart';
 import 'empty_art.dart';
 import 'fade_in_image.dart';
 import 'pressable.dart';
@@ -20,12 +19,9 @@ import 'reveal.dart';
 /// the bottom the title, its tagline, "Movie • 9 October 2026" and up
 /// to two genres.
 class CinemaRecordCard extends ConsumerWidget {
-  const CinemaRecordCard({super.key, required this.record, this.lazy = false, this.trendingRank});
+  const CinemaRecordCard({super.key, required this.record, this.lazy = false});
 
   final CinemaRecord record;
-
-  /// Today's trending position, if it's in the top list — the "№3 днес" badge.
-  final int? trendingRank;
 
   /// Load the poster only once it's on screen — for cards past the first rows.
   final bool lazy;
@@ -68,7 +64,7 @@ class CinemaRecordCard extends ConsumerWidget {
                   ),
                 ),
                 // Website: the same badge. It has to stay clear of the rating.
-                if (record.hasBgAudio || trendingRank != null)
+                if (record.hasBgAudio)
                   Positioned(
                     top: 8,
                     left: 8,
@@ -77,39 +73,35 @@ class CinemaRecordCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (trendingRank != null) ...[
-                          _TrendingBadge(label: t('card.trendingRank', {'rank': '$trendingRank'})),
-                          if (record.hasBgAudio) const SizedBox(height: 4),
-                        ],
                         if (record.hasBgAudio)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.75),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Not the site's volume icon: a Shorebird patch can
-                            // only use glyphs already in the release's font.
-                            const Icon(LucideIcons.audioLines, size: 11, color: Color(0xFF38BDF8)),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                t('player.bgAudio'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.75),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Not the site's volume icon: a Shorebird patch can
+                                  // only use glyphs already in the release's font.
+                                  const Icon(LucideIcons.audioLines, size: 11, color: Color(0xFF38BDF8)),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      t('player.bgAudio'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
+                          ),
                       ],
                     ),
                   ),
@@ -237,43 +229,12 @@ class CinemaRecordCard extends ConsumerWidget {
   }
 }
 
-/// "№3 днес": today's trending position (website: the card's flame badge).
-class _TrendingBadge extends StatelessWidget {
-  const _TrendingBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xE6F59E0B), Color(0xE6F43F5E)]),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFFCD34D).withValues(alpha: 0.4)),
-        boxShadow: [BoxShadow(color: const Color(0xFFFB923C).withValues(alpha: 0.45), blurRadius: 12)],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(LucideIcons.flame, size: 11, color: Colors.white),
-          const SizedBox(width: 3),
-          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
-        ],
-      ),
-    );
-  }
-}
-
 /// Two-column catalog grid whose cards rise in one after another once it
 /// scrolls into view (website: CinemaRecordGrid + `.animate-card-in`).
 class CinemaRecordGrid extends ConsumerWidget {
-  const CinemaRecordGrid({super.key, required this.records, this.trendingRanks, this.emptyAction});
+  const CinemaRecordGrid({super.key, required this.records, this.emptyAction});
 
   final List<CinemaRecord> records;
-
-  /// Today's trending position by TMDB id (trendingRanksProvider) — the "№3 днес" badge.
-  final Map<String, int>? trendingRanks;
 
   /// Buttons under the "nothing found" state (catalog: clear filters / order).
   final Widget? emptyAction;
@@ -327,7 +288,7 @@ class CinemaRecordGrid extends ConsumerWidget {
                               visible: inView,
                               delay: _staggerStep * (i < _maxStaggered ? i : _maxStaggered),
                               // The first two rows load right away, the rest as they scroll in.
-                              child: CinemaRecordCard(record: records[i], lazy: i >= _eagerPosters, trendingRank: trendingRanks?[trendingKey(records[i])]),
+                              child: CinemaRecordCard(record: records[i], lazy: i >= _eagerPosters),
                             ),
                           ),
                       ],

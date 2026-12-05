@@ -6,7 +6,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/catalog_api.dart';
 import '../../core/dates.dart';
@@ -16,6 +15,7 @@ import '../../core/theme.dart';
 import '../../core/tmdb.dart';
 import '../../models/models.dart';
 import '../../shell/app_shell.dart';
+import '../../widgets/brand_chip.dart';
 import '../../widgets/fade_in_image.dart';
 import '../../widgets/footer.dart';
 import '../../widgets/image_lightbox.dart';
@@ -151,11 +151,13 @@ class _ActorScreenState extends ConsumerState<ActorScreen> {
       if (actor.placeOfBirth != null && actor.placeOfBirth!.isNotEmpty) (LucideIcons.globe, t('actor.statPlace'), actor.placeOfBirth!),
       if (popularity != null && popularity > 0) (LucideIcons.flame, t('actor.statPopularity'), popularity.toStringAsFixed(1)),
     ];
-    final socials = <(FaIconData, String, String)>[
-      if (actor.imdbId != null) (FontAwesomeIcons.imdb, 'IMDb', 'https://www.imdb.com/name/${actor.imdbId}/'),
-      if (actor.instagramUsername != null) (FontAwesomeIcons.instagram, 'Instagram', 'https://www.instagram.com/${actor.instagramUsername}'),
-      if (actor.twitterUsername != null) (FontAwesomeIcons.twitter, 'X', 'https://x.com/${actor.twitterUsername}'),
-      if (actor.facebookUsername != null) (FontAwesomeIcons.facebook, 'Facebook', 'https://www.facebook.com/${actor.facebookUsername}'),
+    final socials = <(FaIconData, String, String, ChipBrand)>[
+      if (actor.imdbId != null) (FontAwesomeIcons.imdb, 'IMDb', 'https://www.imdb.com/name/${actor.imdbId}/', ChipBrand.imdb),
+      if (actor.instagramUsername != null)
+        (FontAwesomeIcons.instagram, 'Instagram', 'https://www.instagram.com/${actor.instagramUsername}', ChipBrand.instagram),
+      if (actor.twitterUsername != null) (FontAwesomeIcons.twitter, 'X', 'https://x.com/${actor.twitterUsername}', ChipBrand.x),
+      if (actor.facebookUsername != null)
+        (FontAwesomeIcons.facebook, 'Facebook', 'https://www.facebook.com/${actor.facebookUsername}', ChipBrand.facebook),
     ];
     final biography = actor.biography?.trim() ?? '';
     final bioIsLong = biography.length > _bioPreviewChars;
@@ -253,28 +255,12 @@ class _ActorScreenState extends ConsumerState<ActorScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final (icon, label, url) in socials)
-                          Pressable(
-                            onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FaIcon(icon, size: 15, color: AppColors.fg(0.8)),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    label,
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.fg(0.8)),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        for (final (icon, label, url, brand) in socials)
+                          BrandChip(
+                            brand: brand,
+                            icon: (color) => FaIcon(icon, size: 15, color: color),
+                            label: label,
+                            url: url,
                           ),
                       ],
                     ),

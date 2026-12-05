@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/catalog_api.dart';
 import '../../core/api/catalog_cache.dart';
 import '../../core/i18n/locale.dart';
-import '../../core/trending_ranks.dart';
 import '../../widgets/pressable.dart';
 import '../../models/models.dart';
 import '../../router.dart';
@@ -62,7 +61,6 @@ class CatalogScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translatorProvider);
     final page = ref.watch(catalogPageProvider(query));
-    final ranks = ref.watch(trendingRanksProvider(query.type)).value;
 
     final typeLabel = query.type == RecordType.movie ? t('nav.movies') : t('nav.series');
     final heading = query.search != null
@@ -103,7 +101,6 @@ class CatalogScreen extends ConsumerWidget {
                     else
                       CinemaRecordGrid(
                         records: result.records,
-                        trendingRanks: ranks,
                         emptyAction: _EmptyActions(listLocation: query.type == RecordType.movie ? '/movies' : '/series'),
                       ),
                     PaginationControls(
@@ -147,7 +144,10 @@ class _EmptyActions extends ConsumerWidget {
               borderRadius: BorderRadius.circular(999),
               boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.4), blurRadius: 20, spreadRadius: -4, offset: const Offset(0, 8))],
             ),
-            child: Text(t('empty.clearFilters'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF171717))),
+            child: Text(
+              t('empty.clearFilters'),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF171717)),
+            ),
           ),
         ),
         Pressable(
@@ -158,7 +158,10 @@ class _EmptyActions extends ConsumerWidget {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
             ),
-            child: Text(t('empty.orderTitle'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.fg(0.85))),
+            child: Text(
+              t('empty.orderTitle'),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.fg(0.85)),
+            ),
           ),
         ),
       ],
