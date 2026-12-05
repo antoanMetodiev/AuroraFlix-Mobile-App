@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 import '../../models/models.dart';
 import 'friends_api.dart';
 
-const _heartbeat = Duration(seconds: 5);
+/// Same as the site (lib/use-watching-presence.ts): pause/resume are pushed
+/// at once, the beat only refreshes the minute and the server ttl (90 s).
+const _heartbeat = Duration(seconds: 30);
 
 /// A player that stops moving its position this long is taken as paused.
 const _stalled = Duration(seconds: 8);
