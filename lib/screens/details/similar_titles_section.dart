@@ -7,9 +7,7 @@ import '../../core/i18n/locale.dart';
 import '../../models/models.dart';
 import '../../widgets/cinema_record_card.dart';
 import '../../widgets/section_heading.dart';
-
-/// How many of each type the section shows (movies and series alternate).
-const _perType = 6;
+import 'watch_guide.dart';
 
 /// Genres of the current title used to look for similar ones — the first
 /// are the most characteristic.
@@ -44,12 +42,11 @@ final _similarProvider = FutureProvider.family<List<CinemaRecord>, _SimilarKey>(
 
   final results = await Future.wait([candidates(RecordType.movie), candidates(RecordType.series)]);
   final random = _SeededRandom(key.id);
-  final movies = _mostSimilar(results[0], genres, random).take(_perType).toList();
-  final series = _mostSimilar(results[1], genres, random).take(_perType).toList();
+  final movies = _mostSimilar(results[0], genres, random).take(similarTotal).toList();
+  final series = _mostSimilar(results[1], genres, random).take(similarTotal).toList();
 
-  return [
-    for (var i = 0; i < _perType; i++) ...[if (i < movies.length) movies[i], if (i < series.length) series[i]],
-  ];
+  // Up to 18 cards: movies and series alternate, whichever has more fills the rest.
+  return mixSimilar(movies, series);
 });
 
 /// Most shared genres first; ties in a seeded-random order.

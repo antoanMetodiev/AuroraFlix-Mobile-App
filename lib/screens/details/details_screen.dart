@@ -15,6 +15,7 @@ import '../../widgets/status_page.dart';
 import 'comments_section.dart';
 import 'details_background.dart';
 import 'facts_section.dart';
+import 'watch_guide.dart';
 import 'details_sections.dart';
 import 'episodes_section.dart';
 import 'player_section.dart';
@@ -172,6 +173,7 @@ class _DetailsScreenState extends ConsumerState<DetailsScreen> with SingleTicker
                   children: [
                     DetailsHeader(record: record, onWatch: canWatch ? _glideToPlayer : null),
                     FactsSection(record: record),
+                    WatchGuideSection(record: record),
                     if (record.trailerURL != null && record.trailerURL!.isNotEmpty) TrailerSection(trailerUrl: record.trailerURL!),
                     CastSection(cast: record.castList, backgroundPath: detailsBackgroundPath(record)),
                     ImageGallery(images: record.imagesList),
