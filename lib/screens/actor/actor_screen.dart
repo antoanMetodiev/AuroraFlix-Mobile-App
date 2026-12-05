@@ -11,6 +11,7 @@ import '../../core/api/catalog_api.dart';
 import '../../core/dates.dart';
 import '../../core/i18n/locale.dart';
 import '../../core/navigation.dart';
+import '../../core/paginate.dart';
 import '../../core/theme.dart';
 import '../../core/tmdb.dart';
 import '../../models/models.dart';
@@ -20,6 +21,7 @@ import '../../widgets/fade_in_image.dart';
 import '../../widgets/footer.dart';
 import '../../widgets/image_lightbox.dart';
 import '../../widgets/loader.dart';
+import '../../widgets/pagination.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/rating_ring.dart';
 import '../details/details_background.dart';
@@ -79,6 +81,10 @@ class ActorScreen extends ConsumerStatefulWidget {
 
 class _ActorScreenState extends ConsumerState<ActorScreen> {
   _Filter _filter = _Filter.all;
+
+  /// The filmography page (20 a page); back to 1 on a new filter or search.
+  int _page = 1;
+  final _filmographyKey = GlobalKey();
   bool _bioExpanded = false;
   final _search = TextEditingController();
 
@@ -311,11 +317,23 @@ class _ActorScreenState extends ConsumerState<ActorScreen> {
               ),
             ),
             _Filmography(
+              key: _filmographyKey,
               works: works == null || works.hasError ? const [] : works.value,
               filter: _filter,
-              onFilter: (filter) => setState(() => _filter = filter),
+              onFilter: (filter) => setState(() {
+                _filter = filter;
+                _page = 1;
+              }),
               search: _search,
-              onSearch: () => setState(() {}),
+              onSearch: () => setState(() => _page = 1),
+              page: _page,
+              onPage: (page) {
+                setState(() => _page = page);
+                final section = _filmographyKey.currentContext;
+                if (section != null) {
+                  Scrollable.ensureVisible(section, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic);
+                }
+              },
               locale: locale,
               action: actor.imdbId == null ? null : _MoreMoviesButton(imdbId: actor.imdbId!, actorName: actor.nameInRealLife),
             ),
@@ -411,21 +429,31 @@ class _StatTile extends StatelessWidget {
   }
 }
 
+/// A long filmography (Robert Pattinson: 60+) is paged (website: the same 20).
+const filmographyPageSize = 20;
+
 /// "Filmography": heading with the count, the request button, the
 /// All / Movies / Series switch (only when there are both), then the grid.
 /// [works] is null while loading.
 class _Filmography extends ConsumerWidget {
   const _Filmography({
+    super.key,
     required this.works,
     required this.filter,
     required this.onFilter,
     required this.search,
     required this.onSearch,
     required this.locale,
+    required this.page,
+    required this.onPage,
     this.action,
   });
 
   final List<ActorWork>? works;
+
+  /// Which page of [filmographyPageSize] cards is shown.
+  final int page;
+  final ValueChanged<int> onPage;
   final _Filter filter;
   final ValueChanged<_Filter> onFilter;
 
@@ -457,6 +485,8 @@ class _Filmography extends ConsumerWidget {
                   (work.releaseDate ?? '').startsWith(needle)),
         )
         .toList();
+    final currentPage = clampPage(page, shown.length, filmographyPageSize);
+    final pageWorks = pageItems(shown, currentPage, filmographyPageSize);
     final tabs = [
       // Sparkles on the site — see the role badge above for why not here (yet).
       (_Filter.all, t('actor.filterAll'), LucideIcons.listVideo),
@@ -590,8 +620,11 @@ class _Filmography extends ConsumerWidget {
               ),
             )
           else
-            // The first two rows load right away, the rest as they scroll in.
-            _grid([for (var i = 0; i < shown.length; i++) _WorkCard(work: shown[i], locale: locale, lazy: i >= 4)]),
+          // The first two rows load right away, the rest as they scroll in.
+          ...[
+            _grid([for (var i = 0; i < pageWorks.length; i++) _WorkCard(work: pageWorks[i], locale: locale, lazy: i >= 4)]),
+            PaginationControls(current: currentPage, total: pageCount(shown.length, filmographyPageSize), onPage: onPage),
+          ],
         ],
       ),
     );
