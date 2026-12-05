@@ -452,6 +452,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
                   badge: (provider) => (
                     bgSubtitles: hasOwn && (const {3, 4, 5, 6, _bgAudioPlayer}.contains(provider) || (provider == 1 && _vidsrcUsesOurSubs)),
                     bgAudio: provider == _bgAudioPlayer || provider == _bgAudioPlayer2,
+                    best: provider == bestQualityPlayer,
                   ),
                   onSelect: _select,
                 ),
@@ -541,13 +542,62 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
                   ),
                 ),
               ),
+              // Lasting, under the player while EmbedMaster is picked — the website's ServerTip.
+              if (_active == bestQualityPlayer && urls[bestQualityPlayer] != null) const ServerTip(),
             ],
           ),
         );
   }
 }
 
-typedef _Badge = ({bool bgSubtitles, bool bgAudio});
+/// Bad picture or subtitles out of sync on EmbedMaster: only its own
+/// "Server" button (top left, inside the player) fixes it. Same text as
+/// my-app's ServerTip.
+class ServerTip extends ConsumerWidget {
+  const ServerTip({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(translatorProvider);
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBBF24).withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFCD34D).withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: const Color(0xFFFCD34D).withValues(alpha: 0.15), shape: BoxShape.circle),
+            child: const Icon(LucideIcons.monitorPlay, size: 18, color: Color(0xFFFDE68A)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('player.serverTipTitle'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                const SizedBox(height: 2),
+                Text(t('player.serverTip'), style: TextStyle(fontSize: 12, height: 1.4, color: Colors.white.withValues(alpha: 0.7))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+typedef _Badge = ({bool bgSubtitles, bool bgAudio, bool best});
+
+/// EmbedMaster keeps the most viewers past 10 minutes (site's PostHog,
+/// 7 days to 2026-12-05: 30%, the others 2–13%) — my-app BEST_QUALITY_PLAYER.
+const bestQualityPlayer = 5;
 
 /// "Choose a player" card with one pill per provider (the app shows no
 /// "no ads" / subtitle-mode tags on them, unlike the website).
@@ -696,6 +746,22 @@ class _PlayerPill extends ConsumerWidget {
             ),
           ),
         ),
+        // "★ Най-добро качество" on EmbedMaster's pill, like the website's tag.
+        // A text star, not an icon: a Shorebird patch can't add icon glyphs.
+        if (badge.best)
+          Positioned(
+            top: -9,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: const Color(0xFFC4B5FD), borderRadius: BorderRadius.circular(999)),
+                child: Text(
+                  '★ ${ref.watch(translatorProvider)('player.bestQuality').toUpperCase()}',
+                  style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: Color(0xFF0A0A0A)),
+                ),
+              ),
+            ),
+          ),
         // "БГ аудио" on the pill's top edge, like the website's tags.
         if (badge.bgAudio)
           Positioned(

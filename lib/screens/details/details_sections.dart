@@ -208,7 +208,7 @@ class DetailsHeader extends ConsumerWidget {
                   const SizedBox(height: 24),
                   if (record.description != null && record.description!.isNotEmpty) ...[
                     Text(
-                      'OVERVIEW',
+                      ref.watch(translatorProvider)('details.overview').toUpperCase(),
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: AppColors.fg(0.45)),
                     ),
                     const SizedBox(height: 8),
