@@ -1,14 +1,16 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../core/theme.dart';
 
-/// Network image that shows a soft shimmer while loading and fades in once
-/// it's there — the website's FadeInImage + SHIMMER_BLUR_DATA_URL. Cached on
-/// disk, so a poster seen once never re-downloads.
+/// Network image that blurs up while loading (a tiny blurred copy, then the
+/// sharp picture fades in) — the website's FadeInImage. Cached on disk, so a
+/// poster seen once never re-downloads.
 class AuroraImage extends StatelessWidget {
   const AuroraImage({
     super.key,
@@ -40,6 +42,7 @@ class AuroraImage extends StatelessWidget {
   }
 
   Widget _image(String source) => _RevealImage(
+        url: source,
         image: auroraImageProvider(source),
         fit: fit,
         alignment: alignment,
@@ -49,20 +52,40 @@ class AuroraImage extends StatelessWidget {
 }
 
 /// A load that ends this soon after the image was asked for counts as instant
-/// (memory or disk cache): it just appears. Same rule as the website
-/// (my-app lib/image-reveal.ts INSTANT_MS).
+/// (memory or disk cache): it just appears.
 const instantLoad = Duration(milliseconds: 120);
 
 /// Whether an image whose first frame arrived [elapsed] after it was asked
-/// for fades in (the visitor watched it load) or simply appears.
+/// for blurs up (the user watched it load) or simply appears.
 bool fadesIn(Duration elapsed) => elapsed >= instantLoad;
 
-/// Shimmer while the image downloads, then a 450 ms fade, but only when the
-/// load actually took a while: a cached poster appears at once instead of
-/// replaying the fade every time (it made the app feel slower than it was).
-class _RevealImage extends StatefulWidget {
-  const _RevealImage({required this.image, required this.fit, required this.alignment, this.width, this.height});
+/// The tiny copy shown blurred while the real picture loads: TMDB's smallest
+/// size of the same image (~5 KB). Null for other hosts. Same as the
+/// website's blurThumb (my-app lib/image-reveal.ts).
+String? blurThumb(String? src) {
+  if (src == null) return null;
+  final match = RegExp(r'^(https://image.tmdb.org/t/p/)[a-z0-9]+(/.+)$').firstMatch(src);
+  return match == null ? null : '${match.group(1)}w92${match.group(2)}';
+}
 
+/// Pictures already shown sharp while the app runs: they appear at once next
+/// time (back, revisit) instead of replaying the blur. Capped, oldest dropped.
+final Set<String> _seenImages = <String>{};
+const _seenCap = 1500;
+
+void _markSeen(String url) {
+  _seenImages.remove(url);
+  _seenImages.add(url);
+  if (_seenImages.length > _seenCap) _seenImages.remove(_seenImages.first);
+}
+
+/// Blur-up, like the website (and Instagram): a tiny blurred copy of the
+/// picture first, then the sharp one fades in over it (0.5 s). A picture
+/// shown before, or one that loads instantly from the cache, just appears.
+class _RevealImage extends StatefulWidget {
+  const _RevealImage({required this.url, required this.image, required this.fit, required this.alignment, this.width, this.height});
+
+  final String url;
   final ImageProvider image;
   final BoxFit fit;
   final Alignment alignment;
@@ -75,7 +98,30 @@ class _RevealImage extends StatefulWidget {
 
 class _RevealImageState extends State<_RevealImage> {
   final Stopwatch _since = Stopwatch()..start();
+  late final bool _seenBefore = _seenImages.contains(widget.url);
   bool? _fade;
+
+  Widget _placeholder() {
+    final thumb = blurThumb(widget.url);
+    if (thumb == null) return const Shimmer();
+    return ClipRect(
+      child: ImageFiltered(
+        imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14, tileMode: TileMode.decal),
+        child: Transform.scale(
+          scale: 1.1,
+          child: Image(
+            image: auroraImageProvider(thumb),
+            fit: widget.fit,
+            alignment: widget.alignment,
+            width: widget.width,
+            height: widget.height,
+            errorBuilder: (context, error, stackTrace) => const Shimmer(),
+            frameBuilder: (context, child, frame, sync) => frame == null && !sync ? const Shimmer() : child,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,14 +133,32 @@ class _RevealImageState extends State<_RevealImage> {
       height: widget.height,
       gaplessPlayback: true,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-        if (wasSynchronouslyLoaded) return child;
-        if (frame != null) _fade ??= fadesIn(_since.elapsed);
-        if (frame != null && _fade == false) return child;
+        if (wasSynchronouslyLoaded) {
+          _markSeen(widget.url);
+          return child;
+        }
+        if (frame != null) _fade ??= !_seenBefore && fadesIn(_since.elapsed);
+        if (frame != null && _fade == false) {
+          _markSeen(widget.url);
+          return child;
+        }
         return Stack(
           fit: StackFit.passthrough,
           children: [
-            if (frame == null) const Shimmer(),
-            AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 450), curve: auroraEase, child: child),
+            Positioned.fill(child: _placeholder()),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: frame == null ? 0 : 1),
+              duration: const Duration(milliseconds: 500),
+              curve: auroraEase,
+              onEnd: () {
+                if (frame != null) _markSeen(widget.url);
+              },
+              builder: (context, t, child) => Opacity(
+                opacity: t,
+                child: t >= 1 ? child : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: (1 - t) * 8, sigmaY: (1 - t) * 8), child: child),
+              ),
+              child: child,
+            ),
           ],
         );
       },
