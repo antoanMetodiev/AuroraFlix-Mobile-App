@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/catalog_api.dart';
 import '../../core/dates.dart';
+import '../../core/features.dart';
 import '../../core/i18n/dictionary.g.dart';
 import '../../core/i18n/locale.dart';
 import '../../core/navigation.dart';
@@ -65,17 +66,19 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Always visible, like the site: the search people type a sentence into.
-          _AboutField(
-            key: ValueKey('about-${query.about}'),
-            initial: query.about ?? '',
-            hint: t('filters.aboutPlaceholder'),
-            submitLabel: t('filters.aboutSubmit'),
-            onSubmit: (value) {
-              final clean = cleanAbout(value);
-              _navigate(query.copyWith(about: () => clean.isEmpty ? null : clean));
-            },
-          ),
-          const SizedBox(height: 12),
+          if (aboutSearchEnabled) ...[
+            _AboutField(
+              key: ValueKey('about-${query.about}'),
+              initial: query.about ?? '',
+              hint: t('filters.aboutPlaceholder'),
+              submitLabel: t('filters.aboutSubmit'),
+              onSubmit: (value) {
+                final clean = cleanAbout(value);
+                _navigate(query.copyWith(about: () => clean.isEmpty ? null : clean));
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
           Align(
             alignment: Alignment.centerLeft,
             child: Pressable(
@@ -136,21 +139,14 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
                         ModernSelect(
                           expand: true,
                           value: query.year ?? '',
-                          options: [
-                            SelectOption('', t('filters.allYears')),
-                            for (final year in years) SelectOption(year, year),
-                          ],
+                          options: [SelectOption('', t('filters.allYears')), for (final year in years) SelectOption(year, year)],
                           onChanged: (value) => _navigate(query.copyWith(year: () => value.isEmpty ? null : value)),
                         ),
                         const SizedBox(height: 12),
                         ModernSelect(
                           expand: true,
                           value: sortValue,
-                          options: [
-                            SelectOption('newest', t('filters.sortNewest')),
-                            SelectOption('top_rated', t('filters.sortTopRated')),
-                            SelectOption('oldest', t('filters.sortOldest')),
-                          ],
+                          options: [SelectOption('newest', t('filters.sortNewest')), SelectOption('top_rated', t('filters.sortTopRated')), SelectOption('oldest', t('filters.sortOldest'))],
                           onChanged: (value) => _navigate(
                             query.copyWith(
                               sort: () => switch (value) {
@@ -303,11 +299,7 @@ class _NetworkRow extends StatelessWidget {
                           color: active ? Colors.white : null,
                           gradient: active
                               ? null
-                              : LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0.02)],
-                                ),
+                              : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0.02)]),
                           border: Border.all(color: active ? Colors.transparent : Colors.white.withValues(alpha: 0.1)),
                           boxShadow: active
                               ? [
@@ -322,9 +314,7 @@ class _NetworkRow extends StatelessWidget {
                           child: Opacity(
                             opacity: active ? 1 : 0.72,
                             child: ColorFiltered(
-                              colorFilter: active
-                                  ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                                  : const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                              colorFilter: active ? const ColorFilter.mode(Colors.transparent, BlendMode.dst) : const ColorFilter.mode(Colors.white, BlendMode.srcIn),
                               child: CachedNetworkImage(
                                 imageUrl: tmdbImage(network.logo, TmdbSize.w300)!,
                                 fit: BoxFit.contain,
@@ -507,9 +497,7 @@ class _ActorFieldState extends ConsumerState<_ActorField> {
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.fg(0.1)),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 50, spreadRadius: -12, offset: const Offset(0, 20)),
-                      ],
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 50, spreadRadius: -12, offset: const Offset(0, 20))],
                     ),
                     child: ListView.builder(
                       shrinkWrap: true,
