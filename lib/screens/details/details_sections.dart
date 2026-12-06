@@ -6,6 +6,7 @@ import '../../core/i18n/locale.dart';
 import '../../core/navigation.dart';
 import '../../core/theme.dart';
 import '../../core/tmdb.dart';
+import '../../core/youtube.dart';
 import '../../models/models.dart';
 import '../../shell/site_header.dart';
 import '../../widgets/embed_frame/embed_frame.dart';
@@ -235,16 +236,26 @@ class DetailsHeader extends ConsumerWidget {
   }
 }
 
-/// "Trailer" — the YouTube trailer, playable, in a rounded 16:9 card.
-class TrailerSection extends ConsumerWidget {
+/// "Trailer" — the YouTube trailer in a rounded 16:9 card: its thumbnail and
+/// a play button first; YouTube's player (a WebView) loads only on tap, like
+/// the site (my-app trailer-section.tsx).
+class TrailerSection extends ConsumerStatefulWidget {
   const TrailerSection({super.key, required this.trailerUrl});
 
   final String trailerUrl;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TrailerSection> createState() => _TrailerSectionState();
+}
+
+class _TrailerSectionState extends ConsumerState<TrailerSection> {
+  bool _playing = false;
+
+  @override
+  Widget build(BuildContext context) {
     final t = ref.watch(translatorProvider);
-    final embedUrl = trailerUrl.replaceFirst('https://www.youtube.com/watch?v=', 'https://www.youtube.com/embed/');
+    final id = youtubeId(widget.trailerUrl);
+    if (id == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 64),
@@ -265,7 +276,39 @@ class TrailerSection extends ConsumerWidget {
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.55), blurRadius: 60, offset: const Offset(0, 20))],
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: EmbedFrame(url: embedUrl),
+                  child: _playing
+                      ? EmbedFrame(url: youtubeEmbedUrl(id))
+                      : Semantics(
+                          button: true,
+                          label: t('sections.playTrailer'),
+                          child: GestureDetector(
+                            key: const Key('trailer-play'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _playing = true),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Opacity(opacity: 0.9, child: AuroraImage(url: youtubeThumbnail(id), lazy: true)),
+                                const ColoredBox(color: Color(0x40000000)),
+                                Center(
+                                  child: Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.9),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 30, offset: const Offset(0, 8))],
+                                    ),
+                                    child: const Padding(
+                                      padding: EdgeInsets.only(left: 3),
+                                      child: Icon(Icons.play_arrow_rounded, size: 40, color: Colors.black),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                 ),
               ),
             ),

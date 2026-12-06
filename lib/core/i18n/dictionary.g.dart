@@ -133,6 +133,7 @@ const Map<String, Map<String, String>> dictionary = {
   'checkout.failedDesc': {'en': 'Something went wrong on our end, so we\'ve automatically refunded you in full — check your email for details. The refund may take a few minutes to show up on your card. Sorry about that, please try again.', 'bg': 'Нещо се обърка от наша страна, затова автоматично възстановихме пълната сума — провери имейла си за детайли. Възстановяването може да отнеме няколко минути, докато се появи по картата ти. Съжаляваме, моля опитай отново.'},
   'checkout.continue': {'en': 'Continue', 'bg': 'Продължи'},
   'sections.trailer': {'en': 'Trailer', 'bg': 'Трейлър'},
+  'sections.playTrailer': {'en': 'Play the trailer', 'bg': 'Пусни трейлъра'},
   'sections.topCast': {'en': 'Top Cast', 'bg': 'Основен актьорски състав'},
   'sections.episodes': {'en': 'Episodes', 'bg': 'Епизоди'},
   'sections.backdrops': {'en': 'Backdrops', 'bg': 'Кадри'},
