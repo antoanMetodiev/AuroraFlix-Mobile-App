@@ -13,6 +13,7 @@ import '../../core/i18n/locale.dart';
 import '../../core/library/watch_progress.dart';
 import '../../core/theme.dart';
 import '../../core/tmdb.dart';
+import '../../core/year_options.dart';
 import '../../models/models.dart';
 import '../../widgets/fade_in_image.dart';
 import '../../widgets/loader.dart';
@@ -252,7 +253,8 @@ class _EpisodeCard extends ConsumerWidget {
     final description = episode.description != null && episode.description!.length > 219
         ? '${episode.description!.substring(0, 219)}..'
         : episode.description;
-    final rating = double.tryParse(episode.tmdbRating ?? '');
+    // TMDB gives 0 to unrated episodes: no ★ badge then.
+    final rating = episodeRating(episode.tmdbRating);
     final finished = progress?.finished ?? false;
     final percent = finished ? null : progress?.percent;
 

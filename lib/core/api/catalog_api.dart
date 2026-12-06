@@ -68,6 +68,16 @@ class CatalogApi {
     'audio': filters.bgAudio ? 'bg' : null,
   });
 
+  /// The release years that have titles, newest first (the year filter); [] on failure.
+  Future<List<String>> years(RecordType type) async {
+    try {
+      final data = await _api.getJson(type == RecordType.movie ? '/get-movie-years' : '/get-series-years');
+      return data is List ? [for (final y in data) if (y is String && RegExp(r'^\d{4}$').hasMatch(y)) y] : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<List<CinemaRecord>> searchByTitle(RecordType type, String title) =>
       _records(type == RecordType.movie ? '/get-movies-by-title' : '/get-series-by-title', type, {'title': title});
 
@@ -119,6 +129,9 @@ class CatalogApi {
 }
 
 final catalogApiProvider = Provider<CatalogApi>((ref) => CatalogApi(ref.watch(apiClientProvider)));
+
+/// The year filter's options per catalog (loaded once per app run).
+final catalogYearsProvider = FutureProvider.family<List<String>, RecordType>((ref, type) => ref.watch(catalogApiProvider).years(type));
 
 /// How ordering a title went; [limited] = too many requests from this network (429).
 enum OrderResult { ok, limited, error }

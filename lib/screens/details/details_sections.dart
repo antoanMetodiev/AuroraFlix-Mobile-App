@@ -338,8 +338,30 @@ class CastSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (cast.isEmpty) return const SizedBox.shrink();
     final t = ref.watch(translatorProvider);
+    // No cast (actors without a photo are not kept): say so, like the site.
+    if (cast.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 64),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeading(t('sections.topCast'), padding: const EdgeInsets.symmetric(horizontal: 16)),
+            Container(
+              key: const ValueKey('no-cast'),
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.03),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(t('sections.noCast'), style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.6))),
+            ),
+          ],
+        ),
+      );
+    }
     const cardWidth = 152.0;
 
     return Padding(

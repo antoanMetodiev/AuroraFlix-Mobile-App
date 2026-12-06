@@ -16,6 +16,7 @@ import '../../core/navigation.dart';
 import '../../core/networks.dart';
 import '../../core/theme.dart';
 import '../../core/tmdb.dart';
+import '../../core/year_options.dart';
 import '../../models/models.dart';
 import '../../router.dart';
 import '../../widgets/fade_in_image.dart';
@@ -56,7 +57,7 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
       SortOption.oldest => 'oldest',
       _ => 'newest',
     };
-    final currentYear = DateTime.now().year;
+    final years = yearOptions(ref.watch(catalogYearsProvider(query.type)).value ?? const [], selected: query.year);
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width * 0.03).add(const EdgeInsets.only(top: 24)),
@@ -125,7 +126,7 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
                           value: query.year ?? '',
                           options: [
                             SelectOption('', t('filters.allYears')),
-                            for (var year = currentYear; year >= 1950; year--) SelectOption('$year', '$year'),
+                            for (final year in years) SelectOption(year, year),
                           ],
                           onChanged: (value) => _navigate(query.copyWith(year: () => value.isEmpty ? null : value)),
                         ),
