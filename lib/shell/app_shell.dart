@@ -18,6 +18,7 @@ import '../screens/friends/friends_modal.dart';
 import '../screens/friends/notifications_panel.dart';
 import '../screens/friends/watching_overlays.dart';
 import '../screens/home/home_scroll.dart';
+import '../widgets/rate_limit_toast.dart';
 import 'nav_menu.dart';
 import 'popover.dart';
 import 'search_panel.dart';
@@ -320,6 +321,14 @@ class _AppShellState extends ConsumerState<AppShell> {
               Positioned(right: 12, bottom: AuroraTabBar.reservedHeight(context) - 4, child: const WatchingFriendsPill()),
               Positioned(right: 12, bottom: AuroraTabBar.reservedHeight(context) + 48, child: const WatchingToasts()),
             ],
+
+            // Too many requests from this network: one notice with a countdown (lib/core/api/rate_limit.dart).
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: AuroraTabBar.reservedHeight(context) + 16,
+              child: const Center(child: RateLimitToast()),
+            ),
 
             Positioned(
               key: const ValueKey('tab-bar'),

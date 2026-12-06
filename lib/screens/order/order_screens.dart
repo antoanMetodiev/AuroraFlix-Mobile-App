@@ -96,7 +96,7 @@ class OrderSelectScreen extends ConsumerWidget {
 const _cooldownKey = 'AURORAFLIX_ORDER_COOLDOWN_UNTIL';
 const _cooldownSeconds = 10;
 
-enum _Status { idle, sending, success, error }
+enum _Status { idle, sending, success, limited, error }
 
 /// "Order Movie" / "Order Series" with the request field (website:
 /// OrderTypePage + OrderForm) — a 10-second cooldown after each request
@@ -153,7 +153,8 @@ class _OrderFormScreenState extends ConsumerState<OrderFormScreen> {
       _submitting = true;
       _status = _Status.sending;
     });
-    final ok = await ref.read(catalogApiProvider).order(widget.type, title);
+    final result = await ref.read(catalogApiProvider).order(widget.type, title);
+    final ok = result == OrderResult.ok;
     if (ok) {
       // The lists drop what they have and stay near-uncached for a while,
       // so the ordered title appears there as soon as it's added.
@@ -165,7 +166,7 @@ class _OrderFormScreenState extends ConsumerState<OrderFormScreen> {
     setState(() {
       _submitting = false;
       _setRemaining(_cooldownSeconds);
-      _status = ok ? _Status.success : _Status.error;
+      _status = ok ? _Status.success : (result == OrderResult.limited ? _Status.limited : _Status.error);
     });
   }
 
@@ -176,6 +177,7 @@ class _OrderFormScreenState extends ConsumerState<OrderFormScreen> {
     final message = switch (_status) {
       _Status.sending => t('order.sending'),
       _Status.success => isMovie ? t('order.successMovies') : t('order.successSeries'),
+      _Status.limited => t('common.rateLimited'),
       _Status.error => t('order.error'),
       _Status.idle => t('order.idleMessage'),
     };

@@ -38,7 +38,8 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _posting = false;
-  bool _postError = false;
+  /// null = no error; 'limited' = too many requests from this network; 'failed' = anything else.
+  String? _postError;
   String? _editingId;
   bool _savingEdit = false;
   String? _deletingId;
@@ -90,9 +91,10 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     if (text.isEmpty || _posting) return;
     setState(() {
       _posting = true;
-      _postError = false;
+      _postError = null;
     });
-    final ok = await _api.post(widget.type, widget.recordId, text);
+    final status = await _api.post(widget.type, widget.recordId, text);
+    final ok = status != null && status >= 200 && status < 300;
     if (!mounted) return;
     if (ok) {
       _draft.clear();
@@ -101,7 +103,7 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
     if (mounted) {
       setState(() {
         _posting = false;
-        _postError = !ok;
+        _postError = ok ? null : (status == 429 ? 'limited' : 'failed');
       });
     }
   }
@@ -224,10 +226,10 @@ class _CommentsSectionState extends ConsumerState<CommentsSection> {
                       ),
                     ],
                   ),
-                  if (_postError)
+                  if (_postError != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(t('comments.postError'), style: const TextStyle(fontSize: 12, color: Color(0xFFF87171))),
+                      child: Text(t(_postError == 'limited' ? 'common.rateLimited' : 'comments.postError'), style: const TextStyle(fontSize: 12, color: Color(0xFFF87171))),
                     ),
                 ],
               ),

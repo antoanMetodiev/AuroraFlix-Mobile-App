@@ -22,7 +22,7 @@ final _ordered = <String>{};
 /// When the screen looks again by itself after the order went out.
 const _recheckAfter = [Duration(seconds: 6), Duration(seconds: 15)];
 
-enum _Status { sending, sent, error }
+enum _Status { sending, sent, limited, error }
 
 /// Shown instead of the empty grid when a title search finds nothing — the
 /// website's AutoOrderNotice: the search text is sent off as an order (same
@@ -58,10 +58,10 @@ class _AutoOrderNoticeState extends ConsumerState<AutoOrderNotice> {
   }
 
   Future<void> _order(String key) async {
-    final ok = await ref.read(catalogApiProvider).order(_type, _search);
+    final result = await ref.read(catalogApiProvider).order(_type, _search);
     if (!mounted) return;
-    if (!ok) {
-      setState(() => _status = _Status.error);
+    if (result != OrderResult.ok) {
+      setState(() => _status = result == OrderResult.limited ? _Status.limited : _Status.error);
       return;
     }
     _ordered.add(key);
@@ -98,6 +98,7 @@ class _AutoOrderNoticeState extends ConsumerState<AutoOrderNotice> {
       message: switch (_status) {
         _Status.sending => t('search.autoOrderSending'),
         _Status.sent => t('search.autoOrderSent'),
+        _Status.limited => t('common.rateLimited'),
         _Status.error => t('search.autoOrderFailed'),
       },
       action: switch (_status) {
@@ -107,7 +108,7 @@ class _AutoOrderNoticeState extends ConsumerState<AutoOrderNotice> {
           child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.fg(0.6)),
         ),
         _Status.sent => _WhiteButton(icon: LucideIcons.refreshCw, label: t('search.checkAgain'), onTap: _recheck),
-        _Status.error => _WhiteButton(
+        _Status.error || _Status.limited => _WhiteButton(
           label: t('search.orderManually'),
           onTap: () => context.go('/order/${_type == RecordType.movie ? 'movie' : 'series'}'),
         ),

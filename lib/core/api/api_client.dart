@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../auth/auth_controller.dart';
 import '../config.dart';
 import '../i18n/locale.dart';
+import 'rate_limit.dart';
 
 /// Thin JSON client for lumo-api-gateway. Like the website's getJson(), a
 /// failed request never throws — it yields null and callers fall back to an
@@ -24,7 +25,12 @@ class ApiClient {
     this.fallbackUrl = apiFallbackUrl,
     this.primaryTimeout = const Duration(seconds: 8),
     this.requestTimeout = const Duration(seconds: 20),
-  }) : _http = httpClient ?? http.Client();
+    RateLimitNotice? notice,
+  })  : _http = httpClient ?? http.Client(),
+        notice = notice ?? rateLimitNotice;
+
+  /// Where a limited call (429 + X-Rate-Limited) is reported.
+  final RateLimitNotice notice;
 
   /// Primary gateway, and the backup used when it fails ("" = none).
   final String baseUrl;
@@ -65,6 +71,7 @@ class ApiClient {
       final localized = language == null ? params : {...?params, 'lang': language};
       final headers = await _headers();
       final response = await _withFallback('GET', (base) => _http.get(uri(path, localized, base), headers: headers));
+      _noteRateLimit(response);
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (_) {
@@ -75,11 +82,13 @@ class ApiClient {
   Future<http.Response?> send(String method, String path, {Object? body, Map<String, Object?>? params}) async {
     try {
       final headers = await _headers(json: body != null);
-      return await _withFallback(method, (base) async {
+      final response = await _withFallback(method, (base) async {
         final request = http.Request(method, uri(path, params, base))..headers.addAll(headers);
         if (body != null) request.body = jsonEncode(body);
         return http.Response.fromStream(await _http.send(request));
       });
+      _noteRateLimit(response);
+      return response;
     } catch (_) {
       return null;
     }
@@ -101,6 +110,12 @@ class ApiClient {
       // Unreachable (DNS, connection refused, TLS…): never got to the gateway.
     }
     return attempt(fallbackUrl).timeout(requestTimeout);
+  }
+
+  /// Over the gateway's per-IP limit: the app-wide notice shows the wait.
+  void _noteRateLimit(http.Response response) {
+    final seconds = rateLimitSeconds(response);
+    if (seconds != null) notice.report(seconds);
   }
 
   static bool _isIdempotent(String method) => method.toUpperCase() == 'GET' || method.toUpperCase() == 'HEAD';

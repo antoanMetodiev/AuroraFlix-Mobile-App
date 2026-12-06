@@ -33,9 +33,10 @@ class CommentsApi {
     };
   }
 
-  Future<bool> post(RecordType type, String recordId, String text) async {
+  /// The HTTP status (null = unreachable); 2xx = posted, 429 = rate limited.
+  Future<int?> post(RecordType type, String recordId, String text) async {
     final response = await _api.send('POST', '/post-${_kind(type)}-comment', body: {'commentText': text, 'cinemaRecordId': recordId});
-    return response != null && response.statusCode < 300;
+    return response?.statusCode;
   }
 
   Future<bool> update(RecordType type, String recordId, String commentId, String text) async {

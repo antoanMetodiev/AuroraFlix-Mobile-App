@@ -107,9 +107,11 @@ class CatalogApi {
   Future<void> requestMoreMoviesForActor(String imdbId) => _api.send('POST', '/add-movies-by-actor/${Uri.encodeComponent(imdbId)}');
 
   /// "Order a title": asks the generators to add a title by name.
-  Future<bool> order(RecordType type, String title) async {
+  Future<OrderResult> order(RecordType type, String title) async {
     final response = await _api.send('POST', type == RecordType.movie ? '/search-movies' : '/search-series', body: {'recordName': title});
-    return response != null && response.statusCode < 300;
+    if (response == null) return OrderResult.error;
+    if (response.statusCode < 300) return OrderResult.ok;
+    return response.statusCode == 429 ? OrderResult.limited : OrderResult.error;
   }
 
   /// Asks the series generator to look for episodes that came out since.
@@ -117,3 +119,6 @@ class CatalogApi {
 }
 
 final catalogApiProvider = Provider<CatalogApi>((ref) => CatalogApi(ref.watch(apiClientProvider)));
+
+/// How ordering a title went; [limited] = too many requests from this network (429).
+enum OrderResult { ok, limited, error }
