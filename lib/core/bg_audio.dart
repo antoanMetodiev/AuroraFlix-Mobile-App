@@ -61,6 +61,28 @@ final seriesBgAudioProvider = FutureProvider.family<BgAudioSource?, String>((ref
   }
 });
 
+/// Our own licensed copy of a movie (website: lib/self-hosted-media.ts — a
+/// file in our storage, found by the TMDB id in its name): a link that
+/// expires, from /api/own-media/{tmdbId}. Null when there is none. Played by
+/// [ownPlayerUrl] as player 1, before the other БГ аудио players.
+final ownMediaProvider = FutureProvider.family<String?, String>((ref, tmdbId) async {
+  if (tmdbId.isEmpty) return null;
+  try {
+    final response = await http.get(Uri.parse('$siteUrl/api/own-media/${Uri.encodeComponent(tmdbId)}')).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) return null;
+    final url = (jsonDecode(response.body) as Map<String, dynamic>)['url'];
+    return url is String && url.startsWith('https://') ? url : null;
+  } catch (_) {
+    return null;
+  }
+});
+
+/// Our player page for a direct file (bg-player.html's `file` mode).
+String ownPlayerUrl(String file, {String? subtitleUrl, String? title, int? startAt}) {
+  final fragment = <String, String>{'file': file, 'sub': ?subtitleUrl, 'title': ?title, if (startAt != null) 'start': '$startAt'};
+  return '$siteUrl/bg-player.html#${Uri(queryParameters: fragment).query}';
+}
+
 class BgAudioSource {
   const BgAudioSource({this.master, this.filmi2kEmbedUrl});
 

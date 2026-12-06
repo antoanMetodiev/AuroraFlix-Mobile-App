@@ -3,7 +3,8 @@ import '../../core/library/watch_progress.dart';
 // What each player posts to its parent page about playback (website:
 // lib/player-telemetry.ts, captured from the players themselves). Providers:
 // 1 vidsrc.sh (VidSrc), 2 VidFast, 3 CineSrc, 4 VidLink, 5 EmbedMaster, 6 VidSpark,
-// 7 our own БГ аудио page. The second БГ аудио source (8) posts nothing.
+// 7 our own БГ аудио page, 9 the same page with our own licensed copy. The
+// second БГ аудио source (8) posts nothing.
 
 const _origins = {
   1: 'https://vidsrc.sh',
@@ -50,7 +51,7 @@ ProgressUpdate? extractProgress(int provider, String origin, Object? data) {
       _ => null,
     };
   }
-  if (provider == 7) {
+  if (provider == 7 || provider == 9) {
     if (data['type'] != 'BG_AUDIO_PROGRESS') return null;
     return ProgressUpdate(currentTime: _number(data['currentTime']), duration: _number(data['duration']));
   }

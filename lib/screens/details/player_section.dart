@@ -48,9 +48,13 @@ const _bgAudioPlayer = 7;
 /// The second dub source: filmi2k's embed as it is, after ours when both exist.
 const _bgAudioPlayer2 = 8;
 
+/// Our own licensed copy of the movie (core/bg_audio.dart ownMediaProvider),
+/// on the same player page: player 1 before every other when there is one.
+const _ownMediaPlayer = 9;
+
 /// The players that can be told where to start: by their URL, EmbedMaster (5)
-/// by a message, ours (7) by its fragment.
-const _resumablePlayers = {1, 2, 3, 4, 5, 6, 7};
+/// by a message, ours (7, 9) by its fragment.
+const _resumablePlayers = {1, 2, 3, 4, 5, 6, 7, 9};
 
 /// How often the time is counted for a player that reports nothing.
 const _estimateTick = Duration(seconds: 10);
@@ -88,6 +92,9 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
   /// The dub's stream wouldn't play (bg-player.html said so) — the БГ аудио
   /// player is dropped for this movie.
   bool _bgAudioFailed = false;
+
+  /// Our own copy wouldn't play here (bg-player.html said so): dropped for this movie.
+  bool _ownMediaFailed = false;
 
   // VidLink watchdog (see the website): its stream often just spins forever,
   // so if no real playback is reported in time we move to vidsrc.sh.
@@ -184,6 +191,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
     if (oldWidget.videoUrl != widget.videoUrl) {
       _endRecording();
       _bgAudioFailed = false;
+      _ownMediaFailed = false;
       _hasStarted = false;
       _autoSwitchedFrom = null;
       _frameLoading = true;
@@ -254,20 +262,28 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
       return;
     }
     if (!_hasStarted || _active != 1) _vidsrcUsesOurSubs = true;
-    if (!_hasStarted && !_userChangedPlayer && _active != _bgAudioPlayer && _active != _bgAudioPlayer2) _active = 5;
+    if (!_hasStarted && !_userChangedPlayer && _active != _bgAudioPlayer && _active != _bgAudioPlayer2 && _active != _ownMediaPlayer) _active = 5;
   }
 
   /// The movie's dub, once resolved: its player becomes the selected one,
   /// unless the viewer already started or picked another.
   void _onBgAudioResolved(String? master, String? filmi2k) {
     final dub = master != null ? _bgAudioPlayer : (filmi2k != null ? _bgAudioPlayer2 : null);
-    if (dub != null && !_hasStarted && !_userChangedPlayer) _active = dub;
+    if (dub != null && !_hasStarted && !_userChangedPlayer && _active != _ownMediaPlayer) _active = dub;
     if ((master == null && _active == _bgAudioPlayer) || (filmi2k == null && _active == _bgAudioPlayer2)) _active = dub ?? 1;
   }
 
-  Map<ProviderId, String?> _urls(VidsrcRef? ref, String? subtitleUrl, String? bgAudioMaster, String? filmi2k) {
+  /// Our own copy, once resolved: player 1 and selected, unless the viewer
+  /// already started or picked another; gone (another movie) → back to 1.
+  void _onOwnMediaResolved(String? file) {
+    if (file != null && !_hasStarted && !_userChangedPlayer) _active = _ownMediaPlayer;
+    if (file == null && _active == _ownMediaPlayer) _active = 1;
+  }
+
+  Map<ProviderId, String?> _urls(VidsrcRef? ref, String? subtitleUrl, String? bgAudioMaster, String? filmi2k, String? ownFile) {
     final startAt = _resumeSeconds == null || _resumeSeconds == 0 ? null : _resumeSeconds;
     return {
+      _ownMediaPlayer: ownFile == null ? null : ownPlayerUrl(ownFile, subtitleUrl: subtitleUrl, title: widget.title, startAt: startAt),
       _bgAudioPlayer: bgAudioMaster == null ? null : bgPlayerUrl(bgAudioMaster, subtitleUrl: subtitleUrl, title: widget.title, startAt: startAt),
       _bgAudioPlayer2: filmi2k,
       1: widget.videoUrl.isEmpty ? null : vidsrcUrl(widget.videoUrl, subtitleUrl: _vidsrcUsesOurSubs ? subtitleUrl : null, startAt: startAt),
@@ -333,6 +349,16 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
   /// A real step forward in VidLink's `PLAYER_EVENT` timeupdates — a jump
   /// is a seek (e.g. restoring progress) and doesn't count as playing.
   void _onFrameMessage(String origin, Object? data) {
+    if (_active == _ownMediaPlayer && data is Map && data['type'] == 'BG_AUDIO_FAILED') {
+      setState(() {
+        _ownMediaFailed = true;
+        _active = 1;
+        _frameLoading = true;
+        _readResume();
+        _startRecording();
+      });
+      return;
+    }
     if (_active == _bgAudioPlayer && data is Map && data['type'] == 'BG_AUDIO_FAILED') {
       setState(() {
         _bgAudioFailed = true;
@@ -397,7 +423,12 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
 
     String? bgAudioMaster;
     String? filmi2k;
+    String? ownFile;
     if (vidsrcRef is MovieRef) {
+      ownFile = _ownMediaFailed ? null : ref.watch(ownMediaProvider(vidsrcRef.tmdbId)).value;
+      ref.listen(ownMediaProvider(vidsrcRef.tmdbId), (previous, next) {
+        if (next.hasValue) setState(() => _onOwnMediaResolved(_ownMediaFailed ? null : next.value));
+      });
       final source = ref.watch(bgAudioSourceProvider(vidsrcRef.tmdbId)).value;
       bgAudioMaster = _bgAudioFailed ? null : source?.master;
       filmi2k = source?.filmi2kEmbedUrl;
@@ -421,12 +452,12 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
     // VidFast (2) and VidSpark (6) are no longer offered (removed 2026-11-28,
     // same as the website); their code paths stay, unused.
     final embeds = hasOwn ? const [5, 1, 4, 3] : const [1, 3];
-    final order = [if (bgAudioMaster != null) _bgAudioPlayer, if (filmi2k != null) _bgAudioPlayer2, ...embeds];
-    final urls = _urls(vidsrcRef, subtitleUrl, bgAudioMaster, filmi2k);
+    final order = [if (ownFile != null) _ownMediaPlayer, if (bgAudioMaster != null) _bgAudioPlayer, if (filmi2k != null) _bgAudioPlayer2, ...embeds];
+    final urls = _urls(vidsrcRef, subtitleUrl, bgAudioMaster, filmi2k, ownFile);
     final activeSrc = urls[_active] ?? urls[1];
     final sandboxed = sandboxedPlayers.contains(_active) && urls[_active] != null;
     // Ours plays no ads: no sandbox needed, and nothing to guard against.
-    final ownPlayer = _active == _bgAudioPlayer && urls[_bgAudioPlayer] != null;
+    final ownPlayer = (_active == _bgAudioPlayer || _active == _ownMediaPlayer) && urls[_active] != null;
 
     setLeavePageGuard(_hasStarted && !sandboxed && !ownPlayer && activeSrc != null);
     _presence
@@ -450,8 +481,8 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
                   order: order,
                   active: _active,
                   badge: (provider) => (
-                    bgSubtitles: hasOwn && (const {3, 4, 5, 6, _bgAudioPlayer}.contains(provider) || (provider == 1 && _vidsrcUsesOurSubs)),
-                    bgAudio: provider == _bgAudioPlayer || provider == _bgAudioPlayer2,
+                    bgSubtitles: hasOwn && (const {3, 4, 5, 6, _bgAudioPlayer, _ownMediaPlayer}.contains(provider) || (provider == 1 && _vidsrcUsesOurSubs)),
+                    bgAudio: provider == _bgAudioPlayer || provider == _bgAudioPlayer2 || provider == _ownMediaPlayer,
                     best: provider == bestQualityPlayer,
                   ),
                   onSelect: _select,
