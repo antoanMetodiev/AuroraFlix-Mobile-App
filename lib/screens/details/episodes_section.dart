@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -220,6 +221,7 @@ class _EpisodesSectionState extends ConsumerState<EpisodesSection> {
                   padding: const EdgeInsets.only(bottom: 20),
                   child: _EpisodeCard(
                     episode: episode,
+                    fallbackImage: widget.series.backgroundImgURL ?? widget.series.posterImgURL,
                     progress: seriesTmdbId == null || episode.season == null || episode.episodeNumber == null
                         ? null
                         : progress[ProgressTarget.episode(seriesTmdbId, episode.season!, episode.episodeNumber!).key],
@@ -234,9 +236,13 @@ class _EpisodesSectionState extends ConsumerState<EpisodesSection> {
 }
 
 class _EpisodeCard extends ConsumerWidget {
-  const _EpisodeCard({required this.episode, required this.progress, required this.minutesLabel, required this.onTap});
+  const _EpisodeCard({required this.episode, required this.progress, required this.minutesLabel, required this.onTap, this.fallbackImage});
 
   final Episode episode;
+
+  /// The series' backdrop, shown dimmed with the episode number when the
+  /// episode has no still (the site's episode-card.tsx).
+  final String? fallbackImage;
   final WatchProgress? progress;
   final String minutesLabel;
   final VoidCallback onTap;
@@ -269,8 +275,47 @@ class _EpisodeCard extends ConsumerWidget {
                 fit: StackFit.expand,
                 children: [
                   if (episode.posterImgURL != null) AuroraImage(url: tmdbImage(episode.posterImgURL, TmdbSize.w780)),
-                  // Touch has no hover — the play badge always shows, softly.
-                  Center(
+                  if (episode.posterImgURL == null) ...[
+                    if (fallbackImage != null)
+                      ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                        child: Opacity(opacity: 0.35, child: AuroraImage(url: tmdbImage(fallbackImage, TmdbSize.w780))),
+                      ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [Color(0xB3000000), Color(0x33000000), Color(0x1A000000)],
+                        ),
+                      ),
+                    ),
+                    Center(
+                      key: const Key('episode-fallback'),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            ref.watch(translatorProvider)('episodes.episode').toUpperCase(),
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 3, color: Colors.white.withValues(alpha: 0.55)),
+                          ),
+                          Text(
+                            episode.episodeNumber ?? '',
+                            style: display(TextStyle(
+                              fontSize: 48,
+                              height: 1,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.9),
+                              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 16, offset: Offset(0, 4))],
+                            )),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  // Touch has no hover — the play badge always shows, softly;
+                  // on a card without a still the episode number takes its place.
+                  if (episode.posterImgURL != null) Center(
                     child: Container(
                       width: 44,
                       height: 44,

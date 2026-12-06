@@ -25,7 +25,8 @@ void main() {
   });
 
   test('thumbnail and autoplaying embed', () {
-    expect(youtubeThumbnail('abcDEF_123'), 'https://i.ytimg.com/vi/abcDEF_123/hqdefault.jpg');
+    expect(youtubeThumbnail('abcDEF_123'), 'https://i.ytimg.com/vi/abcDEF_123/maxresdefault.jpg');
+    expect(youtubeThumbnail('abcDEF_123', hq: true), 'https://i.ytimg.com/vi/abcDEF_123/hqdefault.jpg');
     expect(youtubeEmbedUrl('abcDEF_123'), 'https://www.youtube.com/embed/abcDEF_123?autoplay=1&rel=0');
   });
 }

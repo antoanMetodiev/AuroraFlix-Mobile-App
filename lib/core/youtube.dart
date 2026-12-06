@@ -24,8 +24,9 @@ String? youtubeId(String url) {
   return id != null && _id.hasMatch(id) ? id : null;
 }
 
-/// hqdefault exists for every video (maxresdefault does not).
-String youtubeThumbnail(String id) => 'https://i.ytimg.com/vi/$id/hqdefault.jpg';
+/// maxres = 1280×720 (sharp); not every video has it — YouTube then answers
+/// 404 with a 120×90 placeholder. hq = 480×360, always there: the fallback.
+String youtubeThumbnail(String id, {bool hq = false}) => 'https://i.ytimg.com/vi/$id/${hq ? 'hq' : 'maxres'}default.jpg';
 
 /// The player, started right away (the viewer just tapped play).
 String youtubeEmbedUrl(String id) => 'https://www.youtube.com/embed/$id?autoplay=1&rel=0';

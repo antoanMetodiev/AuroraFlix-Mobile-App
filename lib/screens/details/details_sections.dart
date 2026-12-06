@@ -288,7 +288,15 @@ class _TrailerSectionState extends ConsumerState<TrailerSection> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                Opacity(opacity: 0.9, child: AuroraImage(url: youtubeThumbnail(id), lazy: true)),
+                                Opacity(
+                                  opacity: 0.9,
+                                  // maxres (sharp); a video without one 404s → hq.
+                                  child: Image.network(
+                                    youtubeThumbnail(id),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Image.network(youtubeThumbnail(id, hq: true), fit: BoxFit.cover),
+                                  ),
+                                ),
                                 const ColoredBox(color: Color(0x40000000)),
                                 Center(
                                   child: Container(
