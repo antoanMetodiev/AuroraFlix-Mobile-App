@@ -2,11 +2,11 @@ import '../../core/library/watch_progress.dart';
 
 // What each player posts to its parent page about playback (website:
 // lib/player-telemetry.ts, captured from the players themselves). Providers:
-// 1 vidsrc2.ru, 2 VidFast, 3 CineSrc, 4 VidLink, 5 EmbedMaster, 6 VidSpark,
+// 1 vidsrc.sh (VidSrc), 2 VidFast, 3 CineSrc, 4 VidLink, 5 EmbedMaster, 6 VidSpark,
 // 7 our own БГ аудио page. The second БГ аудио source (8) posts nothing.
 
 const _origins = {
-  1: 'https://vidsrc2.ru',
+  1: 'https://vidsrc.sh',
   2: 'https://vidfast.vc',
   3: 'https://cinesrc.st',
   4: 'https://vidlink.pro',

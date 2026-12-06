@@ -28,7 +28,7 @@ class TvRef extends VidsrcRef {
   final String episode;
 }
 
-/// Player ids as on the website: 1 vidsrc2.ru, 2 VidFast, 3 CineSrc,
+/// Player ids as on the website: 1 vidsrc.sh, 2 VidFast, 3 CineSrc,
 /// 4 VidLink, 5 EmbedMaster, 6 VidSpark, 7 / 8 БГ аудио.
 typedef ProviderId = int;
 
@@ -50,10 +50,10 @@ String _path(VidsrcRef ref) => switch (ref) {
   TvRef(:final season, :final episode) => 'tv/${ref.tmdbId}/$season/$episode',
 };
 
-/// 1 — vidsrc2.ru: our Bulgarian file via `sub_url` when we have one,
+/// 1 — vidsrc.sh (VidSrc's main domain; vidsrc2.ru until 2026-12-06): our Bulgarian file via `sub_url` when we have one,
 /// otherwise its own Bulgarian track. `startAt` reaches its player through
 /// both wrapper pages.
-String vidsrcUrl(String videoUrl, {String? subtitleUrl, int? startAt}) => _withParams(videoUrl.replaceAll('vidsrc.icu', 'vidsrc2.ru'), {
+String vidsrcUrl(String videoUrl, {String? subtitleUrl, int? startAt}) => _withParams(videoUrl.replaceAll('vidsrc.icu', 'vidsrc.sh'), {
   'autoplay': '1',
   'sub': _subtitleLang,
   'ds_lang': _subtitleLang,

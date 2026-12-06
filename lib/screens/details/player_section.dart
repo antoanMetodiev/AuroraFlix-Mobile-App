@@ -80,7 +80,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
   bool _frameLoading = true;
   bool _userChangedPlayer = false;
 
-  /// Whether vidsrc2.ru's URL carries our subtitles — decided once, when the
+  /// Whether vidsrc.sh's URL carries our subtitles — decided once, when the
   /// check resolves, and not if it's already playing (that would reload it).
   bool _vidsrcUsesOurSubs = false;
   ProviderId? _autoSwitchedFrom;
@@ -90,7 +90,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
   bool _bgAudioFailed = false;
 
   // VidLink watchdog (see the website): its stream often just spins forever,
-  // so if no real playback is reported in time we move to vidsrc2.ru.
+  // so if no real playback is reported in time we move to vidsrc.sh.
   Timer? _vidlinkTimer;
   bool _vidlinkPlaying = false;
   double? _vidlinkLastPosition;
@@ -247,7 +247,7 @@ class _PlayerSectionState extends ConsumerState<PlayerSection> {
   }
 
   /// No subtitles for this episode: EmbedMaster and VidLink only exist with
-  /// ours, so a viewer left on one of them goes back to vidsrc2.ru.
+  /// ours, so a viewer left on one of them goes back to vidsrc.sh.
   void _onSubtitlesResolved(String? url) {
     if (url == null) {
       if (_active == 4 || _active == 5) _active = 1;
