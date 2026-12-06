@@ -15,11 +15,15 @@ extension on SortOption {
 }
 
 class DiscoverFilters {
-  const DiscoverFilters({this.genre, this.year, this.actor, this.network, this.sort, this.bgAudio = false});
+  const DiscoverFilters({this.genre, this.year, this.actor, this.about, this.network, this.sort, this.bgAudio = false});
 
   final String? genre;
   final String? year;
   final String? actor;
+
+  /// Search by description (?about=…): ranked by meaning on the server
+  /// (internal/semantic), the other filters apply to the closest titles.
+  final String? about;
 
   /// Series only: exact TMDB network name (the movies service ignores it).
   final String? network;
@@ -53,6 +57,7 @@ class CatalogApi {
     'genre': filters.genre,
     'year': filters.year,
     'actorName': filters.actor,
+    'about': filters.about,
     'network': filters.network,
     'sort': filters.sort?.param,
     'audio': filters.bgAudio ? 'bg' : null,
@@ -64,6 +69,7 @@ class CatalogApi {
     'genre': filters.genre,
     'year': filters.year,
     'actorName': filters.actor,
+    'about': filters.about,
     'network': filters.network,
     'audio': filters.bgAudio ? 'bg' : null,
   });

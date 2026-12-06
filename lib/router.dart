@@ -106,14 +106,23 @@ final appRouter = GoRouter(
   ],
 );
 
+/// The site's cleanAbout: one space between words, 200 characters at most.
+String cleanAbout(String? about) {
+  final clean = (about ?? '').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ');
+  return clean.length > 200 ? clean.substring(0, 200) : clean;
+}
+
 /// Everything a catalog list is filtered by.
 class CatalogQuery {
-  const CatalogQuery({required this.type, this.genre, this.year, this.actor, this.network, this.sort, this.bgAudio = false, this.search, this.page = 1});
+  const CatalogQuery({required this.type, this.genre, this.year, this.actor, this.about, this.network, this.sort, this.bgAudio = false, this.search, this.page = 1});
 
   final RecordType type;
   final String? genre;
   final String? year;
   final String? actor;
+
+  /// Search by description (?about=…).
+  final String? about;
 
   /// Series only: one of topNetworks (?network=Netflix).
   final String? network;
@@ -124,7 +133,7 @@ class CatalogQuery {
   final String? search;
   final int page;
 
-  DiscoverFilters get filters => DiscoverFilters(genre: genre, year: year, actor: actor, network: network, sort: sort, bgAudio: bgAudio);
+  DiscoverFilters get filters => DiscoverFilters(genre: genre, year: year, actor: actor, about: about, network: network, sort: sort, bgAudio: bgAudio);
 
   static String? _nonEmpty(String? value) => value == null || value.isEmpty ? null : value;
 
@@ -135,6 +144,7 @@ class CatalogQuery {
       genre: _nonEmpty(params['genre']),
       year: _nonEmpty(params['year']),
       actor: _nonEmpty(params['actor']),
+      about: _nonEmpty(cleanAbout(params['about'])),
       network: type == RecordType.series && isTopNetwork(params['network']) ? params['network'] : null,
       sort: switch (params['sort']) {
         'top_rated' => SortOption.topRated,
@@ -157,6 +167,7 @@ class CatalogQuery {
       'genre': ?genre,
       'year': ?year,
       'actor': ?actor,
+      'about': ?about,
       'network': ?network,
       if (sort == SortOption.topRated) 'sort': 'top_rated',
       if (sort == SortOption.oldest) 'sort': 'oldest',
@@ -170,6 +181,7 @@ class CatalogQuery {
     String? Function()? genre,
     String? Function()? year,
     String? Function()? actor,
+    String? Function()? about,
     String? Function()? network,
     SortOption? Function()? sort,
     bool? bgAudio,
@@ -178,6 +190,7 @@ class CatalogQuery {
     genre: genre != null ? genre() : this.genre,
     year: year != null ? year() : this.year,
     actor: actor != null ? actor() : this.actor,
+    about: about != null ? about() : this.about,
     network: network != null ? network() : this.network,
     sort: sort != null ? sort() : this.sort,
     bgAudio: bgAudio ?? this.bgAudio,
@@ -193,6 +206,7 @@ class CatalogQuery {
       other.genre == genre &&
       other.year == year &&
       other.actor == actor &&
+      other.about == about &&
       other.network == network &&
       other.sort == sort &&
       other.bgAudio == bgAudio &&
@@ -200,5 +214,5 @@ class CatalogQuery {
       other.page == page;
 
   @override
-  int get hashCode => Object.hash(type, genre, year, actor, network, sort, bgAudio, search, page);
+  int get hashCode => Object.hash(type, genre, year, actor, about, network, sort, bgAudio, search, page);
 }

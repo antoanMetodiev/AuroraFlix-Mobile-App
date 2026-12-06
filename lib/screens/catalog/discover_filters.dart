@@ -50,7 +50,7 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
   Widget build(BuildContext context) {
     final t = ref.watch(translatorProvider);
     final query = _query;
-    final activeCount = [query.genre, query.year, query.actor, query.network, query.sort, if (query.bgAudio) true].where((value) => value != null).length;
+    final activeCount = [query.genre, query.year, query.actor, query.about, query.network, query.sort, if (query.bgAudio) true].where((value) => value != null).length;
 
     final sortValue = switch (query.sort) {
       SortOption.topRated => 'top_rated',
@@ -64,6 +64,18 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Always visible, like the site: the search people type a sentence into.
+          _AboutField(
+            key: ValueKey('about-${query.about}'),
+            initial: query.about ?? '',
+            hint: t('filters.aboutPlaceholder'),
+            submitLabel: t('filters.aboutSubmit'),
+            onSubmit: (value) {
+              final clean = cleanAbout(value);
+              _navigate(query.copyWith(about: () => clean.isEmpty ? null : clean));
+            },
+          ),
+          const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
             child: Pressable(
@@ -193,6 +205,11 @@ class _DiscoverFiltersState extends ConsumerState<DiscoverFiltersBar> {
                     _FilterChip(
                       label: '${t('filters.year')}: ${query.year}',
                       onRemove: () => _navigate(query.copyWith(year: () => null)),
+                    ),
+                  if (query.about != null)
+                    _FilterChip(
+                      label: '${t('filters.about')}: ${query.about}',
+                      onRemove: () => _navigate(query.copyWith(about: () => null)),
                     ),
                   if (query.actor != null)
                     _FilterChip(
@@ -628,6 +645,88 @@ class _ActorSuggestion extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Search by description..." — the site's about field: Enter or the arrow
+/// button searches; an empty field removes the filter.
+class _AboutField extends StatefulWidget {
+  const _AboutField({super.key, required this.initial, required this.hint, required this.submitLabel, required this.onSubmit});
+
+  final String initial;
+  final String hint;
+  final String submitLabel;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  State<_AboutField> createState() => _AboutFieldState();
+}
+
+class _AboutFieldState extends State<_AboutField> {
+  late final _controller = TextEditingController(text: widget.initial);
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    _focus.unfocus();
+    widget.onSubmit(_controller.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _focus,
+      builder: (context, _) => AnimatedContainer(
+        key: const ValueKey('about-search'),
+        duration: const Duration(milliseconds: 300),
+        decoration: BoxDecoration(
+          color: AppColors.fg(_focus.hasFocus ? 0.1 : 0.05),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: _focus.hasFocus ? Colors.white : AppColors.fg(0.1), width: _focus.hasFocus ? 2 : 1),
+        ),
+        child: TextField(
+          controller: _controller,
+          focusNode: _focus,
+          maxLength: 200,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _submit(),
+          cursorColor: Colors.white,
+          style: const TextStyle(fontSize: 14),
+          decoration: InputDecoration(
+            isDense: true,
+            counterText: '',
+            border: InputBorder.none,
+            hintText: widget.hint,
+            hintStyle: TextStyle(color: AppColors.fg(0.35)),
+            contentPadding: const EdgeInsets.symmetric(vertical: 11),
+            prefixIcon: Icon(LucideIcons.search, size: 15, color: AppColors.fg(0.4)),
+            suffixIcon: Padding(
+              padding: const EdgeInsets.all(5),
+              child: Pressable(
+                onTap: _submit,
+                child: Semantics(
+                  button: true,
+                  label: widget.submitLabel,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(LucideIcons.arrowRight, size: 15, color: AppColors.onWhite),
+                  ),
+                ),
+              ),
+            ),
+            suffixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+          ),
+        ),
       ),
     );
   }
