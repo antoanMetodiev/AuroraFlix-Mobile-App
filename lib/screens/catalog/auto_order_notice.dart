@@ -15,9 +15,16 @@ import '../../widgets/cinema_record_card.dart';
 import '../../widgets/pressable.dart';
 import 'catalog_screen.dart';
 
-/// Searches already ordered this session, so coming back to one doesn't
-/// order it again.
-final _ordered = <String>{};
+/// Searches ordered in the last [orderMemory], so coming straight back to one
+/// doesn't order it again. Only briefly (website: ORDER_MEMORY_MS): a title
+/// turned down once must be orderable again a few minutes later.
+final _orderedAt = <String, DateTime>{};
+const orderMemory = Duration(minutes: 2);
+
+bool wasRecentlyOrdered(Map<String, DateTime> orderedAt, String key, DateTime now) {
+  final at = orderedAt[key];
+  return at != null && now.difference(at) < orderMemory;
+}
 
 /// When the screen looks again by itself after the order went out.
 const _recheckAfter = [Duration(seconds: 6), Duration(seconds: 15)];
@@ -49,7 +56,7 @@ class _AutoOrderNoticeState extends ConsumerState<AutoOrderNotice> {
   void initState() {
     super.initState();
     final key = '${_type.name}:${_search.trim().toLowerCase()}';
-    if (_ordered.contains(key)) {
+    if (wasRecentlyOrdered(_orderedAt, key, DateTime.now())) {
       _status = _Status.sent;
       _scheduleRechecks();
       return;
@@ -64,7 +71,7 @@ class _AutoOrderNoticeState extends ConsumerState<AutoOrderNotice> {
       setState(() => _status = result == OrderResult.limited ? _Status.limited : _Status.error);
       return;
     }
-    _ordered.add(key);
+    _orderedAt[key] = DateTime.now();
     // Lets the lists skip their cache too, so it shows there as well.
     markCatalogFresh();
     setState(() => _status = _Status.sent);
